@@ -45,11 +45,11 @@ export function RowActions({
     <div className="flex items-center justify-end gap-1">
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label={`Edit ${label}`}>
+          <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label={`რედაქტირება: ${label}`}>
             <Pencil />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Edit</TooltipContent>
+        <TooltipContent>რედაქტირება</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -57,13 +57,13 @@ export function RowActions({
             variant="ghost"
             size="icon-sm"
             onClick={onDelete}
-            aria-label={`Delete ${label}`}
+            aria-label={`წაშლა: ${label}`}
             className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           >
             <Trash2 />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Delete</TooltipContent>
+        <TooltipContent>წაშლა</TooltipContent>
       </Tooltip>
     </div>
   )

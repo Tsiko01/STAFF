@@ -1,13 +1,15 @@
-import { Building2, MessagesSquare, ShieldCheck, Users, Wallet } from "lucide-react"
+import { Building2, ChartNoAxesCombined, GraduationCap, MessagesSquare, ShieldCheck, Users, Wallet } from "lucide-react"
 import { NavLink, Outlet } from "react-router"
 
 import { cn } from "@/lib/utils"
 
 const ADMIN_TABS = [
-  { to: "/admin/templates", label: "Templates", icon: MessagesSquare },
-  { to: "/admin/pricing", label: "Pricing", icon: Wallet },
-  { to: "/admin/staff", label: "Staff & roles", icon: Users },
-  { to: "/admin/company", label: "Company info", icon: Building2 },
+  { to: "/admin/templates", label: "შაბლონები", icon: MessagesSquare },
+  { to: "/admin/pricing", label: "ფასები", icon: Wallet },
+  { to: "/admin/staff", label: "თანამშრომლები და როლები", icon: Users },
+  { to: "/admin/interns", label: "სტაჟიორები", icon: GraduationCap },
+  { to: "/admin/company", label: "კომპანიის ინფორმაცია", icon: Building2 },
+  { to: "/admin/analytics", label: "ანალიტიკა", icon: ChartNoAxesCombined },
 ]
 
 export function AdminLayout() {
@@ -20,19 +22,19 @@ export function AdminLayout() {
           </span>
           <div className="space-y-1">
             <p className="text-xs font-semibold tracking-[0.18em] text-lumen-strong uppercase">
-              Administrators only
+              მხოლოდ ადმინისტრატორებისთვის
             </p>
             <h1 className="font-display text-4xl leading-none tracking-tight sm:text-[2.75rem]">
-              Admin Panel
+              ადმინ-პანელი
             </h1>
             <p className="pt-1 text-[0.95rem] text-muted-foreground">
-              Manage what the LUMEN team sees. Changes go live for everyone right away.
+              მართეთ, რას ხედავს LUMEN-ის გუნდი. ცვლილებები ყველასთვის მაშინვე ჩანს.
             </p>
           </div>
         </div>
 
         <nav
-          aria-label="Admin sections"
+          aria-label="ადმინ-პანელის განყოფილებები"
           className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
         >
           <div className="inline-flex w-max gap-1 rounded-xl bg-secondary p-1">

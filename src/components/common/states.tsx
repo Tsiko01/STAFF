@@ -39,7 +39,7 @@ export function EmptyState({
 export function ErrorState({
   error,
   onRetry,
-  title = "We couldn't load this section",
+  title = "ამ განყოფილების ჩატვირთვა ვერ მოხერხდა",
   className,
 }: {
   error: unknown
@@ -63,7 +63,7 @@ export function ErrorState({
       {onRetry ? (
         <Button variant="outline" className="mt-5" onClick={onRetry}>
           <RotateCw data-icon="inline-start" />
-          Try again
+          თავიდან ცდა
         </Button>
       ) : null}
     </div>

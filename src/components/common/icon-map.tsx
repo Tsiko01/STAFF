@@ -45,6 +45,30 @@ export const COMPANY_ICONS: Record<string, LucideIcon> = {
   palette: Palette,
 }
 
+/** Georgian names shown in the admin icon picker. */
+export const ICON_LABELS: Record<string, string> = {
+  sparkles: "ნაპერწკლები",
+  globe: "გლობუსი",
+  "qr-code": "QR კოდი",
+  gem: "ძვირფასი ქვა",
+  handshake: "ხელის ჩამორთმევა",
+  "trending-up": "ზრდა",
+  target: "მიზანი",
+  heart: "გული",
+  "shield-check": "ფარი",
+  rocket: "რაკეტა",
+  users: "ადამიანები",
+  lightbulb: "ნათურა",
+  layout: "განლაგება",
+  languages: "ენები",
+  utensils: "დანა-ჩანგალი",
+  zap: "ელვა",
+  award: "ჯილდო",
+  compass: "კომპასი",
+  smartphone: "სმარტფონი",
+  palette: "პალიტრა",
+}
+
 export function iconFor(name: string | null | undefined, fallback: LucideIcon = Sparkles) {
   return (name && COMPANY_ICONS[name]) || fallback
 }

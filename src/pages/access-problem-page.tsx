@@ -17,7 +17,7 @@ export function AccessProblemPage({
   const { signOut } = useAuth()
   const message =
     kind === "missing-profile"
-      ? "Your account exists but has no LUMEN profile yet. If this keeps happening, ask an administrator to check the database setup."
+      ? "თქვენი ანგარიში არსებობს, მაგრამ LUMEN-ის პროფილი ჯერ არ შექმნილა. თუ ეს განმეორდება, სთხოვეთ ადმინისტრატორს მონაცემთა ბაზის პარამეტრების შემოწმება."
       : errorMessage(error)
 
   return (
@@ -27,16 +27,16 @@ export function AccessProblemPage({
         <div className="mx-auto mb-5 flex size-12 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
           <AlertTriangle className="size-5" />
         </div>
-        <h1 className="font-display text-3xl">We couldn't open your workspace</h1>
+        <h1 className="font-display text-3xl">სამუშაო სივრცის გახსნა ვერ მოხერხდა</h1>
         <p className="mt-2 text-sm text-muted-foreground">{message}</p>
         <div className="mt-6 flex justify-center gap-2">
           <Button onClick={onRetry}>
             <RotateCw data-icon="inline-start" />
-            Try again
+            თავიდან ცდა
           </Button>
           <Button variant="outline" onClick={() => void signOut()}>
             <LogOut data-icon="inline-start" />
-            Sign out
+            გასვლა
           </Button>
         </div>
       </div>

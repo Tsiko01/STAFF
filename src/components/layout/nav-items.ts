@@ -15,17 +15,18 @@ export type NavItem = {
 }
 
 export const WORKSPACE_NAV: NavItem[] = [
-  { title: "About LUMEN", to: "/", icon: Sparkles, end: true },
-  { title: "Client Messages", to: "/messages", icon: MessagesSquare },
-  { title: "Pricing & Payments", to: "/pricing", icon: Wallet },
-  { title: "Analytics", to: "/analytics", icon: ChartNoAxesCombined, badge: "Soon" },
+  { title: "LUMEN-ის შესახებ", to: "/", icon: Sparkles, end: true },
+  { title: "შეტყობინებები კლიენტებისთვის", to: "/messages", icon: MessagesSquare },
+  { title: "ფასები და გადახდები", to: "/pricing", icon: Wallet },
+  { title: "ანალიტიკა", to: "/analytics", icon: ChartNoAxesCombined, badge: "მალე" },
 ]
 
 export const PAGE_TITLES: Record<string, string> = {
-  "/": "About LUMEN",
-  "/messages": "Client Messages",
-  "/pricing": "Pricing & Payments",
-  "/analytics": "Analytics",
-  "/profile": "Profile & Settings",
-  "/admin": "Admin Panel",
+  "/": "LUMEN-ის შესახებ",
+  "/messages": "შეტყობინებები კლიენტებისთვის",
+  "/pricing": "ფასები და გადახდები",
+  "/analytics": "ანალიტიკა",
+  "/profile": "პროფილი და პარამეტრები",
+  "/internship": "ჩემი სტაჟირება",
+  "/admin": "ადმინ-პანელი",
 }

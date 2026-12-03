@@ -25,8 +25,8 @@ async function copyText(text: string) {
 
 export function CopyButton({
   text,
-  label = "Copy",
-  successMessage = "Message copied to clipboard",
+  label = "კოპირება",
+  successMessage = "შეტყობინება დაკოპირდა",
   className,
   size = "sm",
   variant = "default",
@@ -51,8 +51,8 @@ export function CopyButton({
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast.error("Couldn't copy automatically", {
-        description: "Select the text and copy it manually.",
+      toast.error("ავტომატურად კოპირება ვერ მოხერხდა", {
+        description: "მონიშნეთ ტექსტი და დააკოპირეთ ხელით.",
       })
     }
   }
@@ -67,7 +67,7 @@ export function CopyButton({
       aria-live="polite"
     >
       {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
-      {copied ? "Copied" : label}
+      {copied ? "დაკოპირდა" : label}
     </Button>
   )
 }

@@ -5,6 +5,8 @@ import type {
   AppRole,
   CompanyInfo,
   Database,
+  InternClient,
+  InternClientInput,
   MessageCategory,
   MessageTemplate,
   PaymentOption,
@@ -29,6 +31,7 @@ export const queryKeys = {
   pricing_packages: ["pricing_packages"] as const,
   payment_options: ["payment_options"] as const,
   company_information: ["company_information"] as const,
+  intern_clients: ["intern_clients"] as const,
 }
 
 // -----------------------------------------------------------------------------
@@ -127,6 +130,22 @@ export function useProfiles(enabled = true) {
   })
 }
 
+/** Interns get their own clients (RLS); admins get everyone's. */
+export function useInternClients(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.intern_clients,
+    enabled,
+    queryFn: async (): Promise<InternClient[]> => {
+      const { data, error } = await supabase
+        .from("intern_clients")
+        .select("*")
+        .order("created_at", { ascending: false })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 // -----------------------------------------------------------------------------
 // Mutations
 // -----------------------------------------------------------------------------
@@ -157,7 +176,7 @@ export function useDeleteRow(table: ContentTable) {
         .delete({ count: "exact" })
         .eq("id", id)
       if (error) throw error
-      if (count === 0) throw new Error("This item no longer exists or you don't have permission to delete it.")
+      if (count === 0) throw new Error("ეს ჩანაწერი აღარ არსებობს, ან მისი წაშლის უფლება არ გაქვთ.")
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys[table] })
@@ -179,12 +198,38 @@ export function useUpdateRole() {
         .eq("id", id)
         .select("id")
       if (error) throw error
-      if (!data?.length) throw new Error("You don't have permission to change this role.")
+      if (!data?.length) throw new Error("ამ როლის შეცვლის უფლება არ გაქვთ.")
     },
     onSuccess: (_data, { id }) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.profiles })
       void queryClient.invalidateQueries({ queryKey: queryKeys.profile(id) })
     },
+  })
+}
+
+export function useAddInternClient() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (values: InternClientInput) => {
+      const { error } = await supabase.from("intern_clients").insert(values)
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.intern_clients }),
+  })
+}
+
+export function useDeleteInternClient() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error, count } = await supabase
+        .from("intern_clients")
+        .delete({ count: "exact" })
+        .eq("id", id)
+      if (error) throw error
+      if (count === 0) throw new Error("ეს ჩანაწერი აღარ არსებობს, ან მისი წაშლის უფლება არ გაქვთ.")
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.intern_clients }),
   })
 }
 

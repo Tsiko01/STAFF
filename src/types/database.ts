@@ -1,7 +1,7 @@
 // Types for the LUMEN Supabase schema (supabase/migrations).
 // Regenerate with `npx supabase gen types typescript --project-id <id>` if the schema changes.
 
-export type AppRole = "pending" | "staff" | "admin"
+export type AppRole = "pending" | "intern" | "staff" | "admin"
 export type CompanySection = "about" | "mission" | "value" | "service"
 
 type Timestamp = string
@@ -12,8 +12,19 @@ export type Profile = {
   full_name: string | null
   avatar_url: string | null
   role: AppRole
+  /** Set by the database when the intern role is assigned; starts the 7-day trial. */
+  intern_started_at: Timestamp | null
   created_at: Timestamp
   updated_at: Timestamp
+}
+
+export type InternClient = {
+  id: string
+  intern_id: string
+  client_name: string
+  contact: string
+  note: string
+  created_at: Timestamp
 }
 
 export type MessageCategory = {
@@ -89,6 +100,8 @@ export type MessageTemplateInput = InsertOf<MessageTemplate, "title" | "content"
 export type PricingPackageInput = InsertOf<PricingPackage, "name" | "price">
 export type PaymentOptionInput = InsertOf<PaymentOption, "title">
 export type CompanyInfoInput = InsertOf<CompanyInfo, "section" | "title">
+export type InternClientInput = Pick<InternClient, "client_name"> &
+  Partial<Pick<InternClient, "contact" | "note">>
 
 export type Database = {
   public: {
@@ -99,11 +112,13 @@ export type Database = {
       pricing_packages: Table<PricingPackage, PricingPackageInput>
       payment_options: Table<PaymentOption, PaymentOptionInput>
       company_information: Table<CompanyInfo, CompanyInfoInput>
+      intern_clients: Table<InternClient, InternClientInput, never>
     }
     Views: { [_ in never]: never }
     Functions: {
       is_admin: { Args: never; Returns: boolean }
       is_staff_member: { Args: never; Returns: boolean }
+      is_intern: { Args: never; Returns: boolean }
       current_app_role: { Args: never; Returns: AppRole }
     }
     Enums: { app_role: AppRole }

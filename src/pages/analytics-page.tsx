@@ -1,11 +1,11 @@
 import { ChartNoAxesCombined, Handshake, Send, Target, TrendingUp, Users } from "lucide-react"
 
 const UPCOMING = [
-  { icon: Send, label: "Clients contacted" },
-  { icon: Handshake, label: "Clients brought to LUMEN" },
-  { icon: Target, label: "Successful conversions" },
-  { icon: TrendingUp, label: "Monthly performance" },
-  { icon: Users, label: "Team activity" },
+  { icon: Send, label: "დაკავშირებული კლიენტები" },
+  { icon: Handshake, label: "LUMEN-ში მოყვანილი კლიენტები" },
+  { icon: Target, label: "წარმატებული გარიგებები" },
+  { icon: TrendingUp, label: "თვიური შედეგები" },
+  { icon: Users, label: "გუნდის აქტივობა" },
 ]
 
 export function AnalyticsPage() {
@@ -24,15 +24,15 @@ export function AnalyticsPage() {
           </div>
 
           <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-            Analytics
+            ანალიტიკა
           </p>
-          <h1 className="mt-3 font-display text-5xl tracking-tight sm:text-6xl">Coming Soon</h1>
+          <h1 className="mt-3 font-display text-5xl tracking-tight sm:text-6xl">მალე</h1>
           <p className="mx-auto mt-4 max-w-md text-[0.95rem] leading-relaxed text-muted-foreground">
-            We are currently developing this section. Soon, you will be able to track your
-            performance, client acquisition, and activity directly from your dashboard.
+            ამ განყოფილებაზე ახლა ვმუშაობთ. მალე აქედან შეძლებთ თვალი ადევნოთ თქვენს შედეგებს,
+            მოზიდულ კლიენტებსა და აქტივობას.
           </p>
 
-          <ul className="mt-10 flex flex-wrap justify-center gap-2" aria-label="Planned features">
+          <ul className="mt-10 flex flex-wrap justify-center gap-2" aria-label="დაგეგმილი ფუნქციები">
             {UPCOMING.map(({ icon: Icon, label }) => (
               <li
                 key={label}

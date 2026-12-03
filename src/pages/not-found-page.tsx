@@ -8,11 +8,11 @@ export function NotFoundPage() {
   return (
     <EmptyState
       icon={Compass}
-      title="Page not found"
-      description="The page you're looking for doesn't exist or has moved."
+      title="გვერდი ვერ მოიძებნა"
+      description="გვერდი, რომელსაც ეძებთ, არ არსებობს ან გადატანილია."
       action={
         <Button asChild>
-          <Link to="/">Back to LUMEN</Link>
+          <Link to="/">მთავარზე დაბრუნება</Link>
         </Button>
       }
       className="mt-10"

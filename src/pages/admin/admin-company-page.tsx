@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { AdminCard, ListSkeletonRows, RowActions, type EditorState } from "@/components/admin/admin-ui"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { FormField } from "@/components/common/form-field"
-import { COMPANY_ICONS, iconFor } from "@/components/common/icon-map"
+import { COMPANY_ICONS, ICON_LABELS, iconFor } from "@/components/common/icon-map"
 import { ErrorState } from "@/components/common/states"
 import { Button } from "@/components/ui/button"
 import {
@@ -40,31 +40,31 @@ const SECTIONS: {
 }[] = [
   {
     value: "about",
-    title: "About the company",
-    description: "The main introduction on the About LUMEN page.",
+    title: "კომპანიის შესახებ",
+    description: "მთავარი შესავალი ტექსტი გვერდზე „LUMEN-ის შესახებ“.",
     usesIcon: false,
-    addLabel: "Add text block",
+    addLabel: "ტექსტის დამატება",
   },
   {
     value: "mission",
-    title: "Mission",
-    description: "Shown as a highlighted card next to the introduction.",
+    title: "მისია",
+    description: "ჩანს გამოკვეთილ ბარათად შესავალი ტექსტის გვერდით.",
     usesIcon: false,
-    addLabel: "Add mission",
+    addLabel: "მისიის დამატება",
   },
   {
     value: "value",
-    title: "Values",
-    description: "Short cards describing what LUMEN stands for.",
+    title: "ფასეულობები",
+    description: "მოკლე ბარათები იმაზე, რის მომხრეცაა LUMEN.",
     usesIcon: true,
-    addLabel: "Add value",
+    addLabel: "ფასეულობის დამატება",
   },
   {
     value: "service",
-    title: "Services",
-    description: 'What LUMEN offers. Start lines with "- " to list what is included.',
+    title: "სერვისები",
+    description: "რას გთავაზობთ LUMEN. რა შედის, ჩამოწერეთ ხაზებით, რომლებიც „- “ სიმბოლოთი იწყება.",
     usesIcon: true,
-    addLabel: "Add service",
+    addLabel: "სერვისის დამატება",
   },
 ]
 
@@ -117,9 +117,9 @@ function CompanyInfoDialog({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     const next: typeof errors = {}
-    if (!form.title.trim()) next.title = "Add a title."
-    else if (form.title.trim().length > 160) next.title = "Use 160 characters or fewer."
-    if (form.content.length > 5000) next.content = "Use 5,000 characters or fewer."
+    if (!form.title.trim()) next.title = "დაამატეთ სათაური."
+    else if (form.title.trim().length > 160) next.title = "გამოიყენეთ მაქსიმუმ 160 სიმბოლო."
+    if (form.content.length > 5000) next.content = "გამოიყენეთ მაქსიმუმ 5 000 სიმბოლო."
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -134,12 +134,12 @@ function CompanyInfoDialog({
           sort_order: Number.parseInt(form.sortOrder, 10) || 0,
         },
       })
-      toast.success(item ? "Company information updated" : "Company information added", {
-        description: "Changes are live on the About LUMEN page.",
+      toast.success(item ? "კომპანიის ინფორმაცია განახლდა" : "კომპანიის ინფორმაცია დაემატა", {
+        description: "ცვლილებები უკვე ჩანს გვერდზე „LUMEN-ის შესახებ“.",
       })
       onClose()
     } catch (err) {
-      toast.error("Couldn't save", { description: errorMessage(err) })
+      toast.error("შენახვა ვერ მოხერხდა", { description: errorMessage(err) })
     }
   }
 
@@ -148,12 +148,12 @@ function CompanyInfoDialog({
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
         <form onSubmit={handleSubmit} className="grid gap-5">
           <DialogHeader>
-            <DialogTitle>{item ? "Edit company information" : `New ${meta.title.toLowerCase()} entry`}</DialogTitle>
+            <DialogTitle>{item ? "კომპანიის ინფორმაციის რედაქტირება" : `ახალი ჩანაწერი: ${meta.title}`}</DialogTitle>
             <DialogDescription>{meta.description}</DialogDescription>
           </DialogHeader>
 
           <div className={cn("grid gap-4", meta.usesIcon ? "sm:grid-cols-[1fr_1fr_10rem]" : "sm:grid-cols-[1fr_12rem]")}>
-            <FormField label="Section" htmlFor="info-section">
+            <FormField label="განყოფილება" htmlFor="info-section">
               <Select value={form.section} onValueChange={(v) => set("section", v as CompanySection)}>
                 <SelectTrigger id="info-section" className="w-full">
                   <SelectValue />
@@ -168,7 +168,7 @@ function CompanyInfoDialog({
               </Select>
             </FormField>
             {meta.usesIcon ? (
-              <FormField label="Icon" htmlFor="info-icon">
+              <FormField label="ხატულა" htmlFor="info-icon">
                 <Select value={form.icon} onValueChange={(v) => set("icon", v)}>
                   <SelectTrigger id="info-icon" className="w-full">
                     <SelectValue />
@@ -177,14 +177,14 @@ function CompanyInfoDialog({
                     {Object.entries(COMPANY_ICONS).map(([name, Icon]) => (
                       <SelectItem key={name} value={name}>
                         <Icon />
-                        <span className="capitalize">{name.replace(/-/g, " ")}</span>
+                        <span>{ICON_LABELS[name] ?? name}</span>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </FormField>
             ) : null}
-            <FormField label="Display order" htmlFor="info-order">
+            <FormField label="რიგითობა" htmlFor="info-order">
               <Input
                 id="info-order"
                 type="number"
@@ -195,22 +195,22 @@ function CompanyInfoDialog({
             </FormField>
           </div>
 
-          <FormField label="Title" htmlFor="info-title" error={errors.title}>
+          <FormField label="სათაური" htmlFor="info-title" error={errors.title}>
             <Input
               id="info-title"
               value={form.title}
               onChange={(e) => set("title", e.target.value)}
-              placeholder="e.g. Website Development"
+              placeholder="მაგ. ვებსაიტების დამზადება"
               maxLength={160}
               aria-invalid={Boolean(errors.title)}
             />
           </FormField>
 
           <FormField
-            label="Content"
+            label="ტექსტი"
             htmlFor="info-content"
             error={errors.content}
-            hint='Leave a blank line between paragraphs. Start lines with "- " to make a bullet list.'
+            hint="აბზაცებს შორის დატოვეთ ცარიელი ხაზი. ჩამონათვალისთვის ხაზი დაიწყეთ „- “ სიმბოლოთი."
           >
             <Textarea
               id="info-content"
@@ -223,11 +223,11 @@ function CompanyInfoDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-              Cancel
+              გაუქმება
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
-              {item ? "Save changes" : "Add"}
+              {item ? "ცვლილებების შენახვა" : "დამატება"}
             </Button>
           </DialogFooter>
         </form>
@@ -264,9 +264,9 @@ export function AdminCompanyPage() {
     if (!toDelete) return
     try {
       await deleteInfo.mutateAsync(toDelete.id)
-      toast.success(`Deleted “${toDelete.title}”`)
+      toast.success(`„${toDelete.title}“ წაიშალა`)
     } catch (err) {
-      toast.error("Couldn't delete", { description: errorMessage(err) })
+      toast.error("წაშლა ვერ მოხერხდა", { description: errorMessage(err) })
       throw err
     }
   }
@@ -277,11 +277,11 @@ export function AdminCompanyPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 rounded-2xl border border-dashed bg-card/60 p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          Everything here appears on the <span className="font-medium text-foreground">About LUMEN</span> page.
+          აქ დამატებული ყველაფერი ჩანს გვერდზე <span className="font-medium text-foreground">„LUMEN-ის შესახებ“</span>.
         </p>
         <Button asChild variant="outline" size="sm">
           <Link to="/">
-            View page
+            გვერდის ნახვა
             <ExternalLink data-icon="inline-end" />
           </Link>
         </Button>
@@ -305,7 +305,7 @@ export function AdminCompanyPage() {
               {info.isPending ? (
                 <ListSkeletonRows rows={2} />
               ) : !items.length ? (
-                <p className="px-6 py-8 text-center text-sm text-muted-foreground">Nothing here yet.</p>
+                <p className="px-6 py-8 text-center text-sm text-muted-foreground">აქ ჯერ არაფერია.</p>
               ) : (
                 <ul className="divide-y">
                   {items.map((item) => {
@@ -349,8 +349,8 @@ export function AdminCompanyPage() {
       <ConfirmDialog
         open={Boolean(toDelete)}
         onOpenChange={(open) => !open && setToDelete(null)}
-        title={`Delete “${toDelete?.title ?? ""}”?`}
-        description="This will be removed from the About LUMEN page. This can't be undone."
+        title={`წავშალოთ „${toDelete?.title ?? ""}“?`}
+        description="ეს წაიშლება გვერდიდან „LUMEN-ის შესახებ“. ამ მოქმედების გაუქმება შეუძლებელია."
         onConfirm={confirmDelete}
       />
     </div>

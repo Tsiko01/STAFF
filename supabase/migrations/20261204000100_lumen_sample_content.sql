@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMEN Staff Platform — sample content for testing
+-- LUMEN Staff Platform — sample content for testing (in Georgian)
 -- Everything here can be edited or deleted from the Admin Panel.
 -- =============================================================================
 
@@ -7,47 +7,47 @@
 -- Company information
 -- -----------------------------------------------------------------------------
 insert into public.company_information (section, title, content, icon, sort_order) values
-  ('about', 'About our company',
-   'LUMEN is a startup company specializing in building modern, high-quality websites for businesses in Georgia and internationally.
+  ('about', 'ჩვენი კომპანიის შესახებ',
+   'LUMEN არის სტარტაპი, რომელიც თანამედროვე, მაღალი ხარისხის ვებსაიტებს ქმნის ბიზნესებისთვის საქართველოსა და მის ფარგლებს გარეთ.
 
-Our goal is to help businesses establish a strong digital presence through professional websites tailored to their needs.',
+ჩვენი მიზანია, დავეხმაროთ ბიზნესებს ძლიერი ციფრული წარმომადგენლობის შექმნაში — მათ საჭიროებებზე მორგებული პროფესიონალური ვებსაიტებით.',
    null, 0),
 
-  ('mission', 'Our mission',
-   'We bring clarity to how businesses show up online. Every LUMEN website is designed to be fast, beautiful and easy to use, so our clients can focus on what they do best while their website works for them.',
+  ('mission', 'ჩვენი მისია',
+   'ჩვენ ვეხმარებით ბიზნესებს, ონლაინ სივრცეში მკაფიოდ და გასაგებად წარდგნენ. LUMEN-ის ყველა ვებსაიტი სწრაფი, ლამაზი და მარტივად გამოსაყენებელია, რათა ჩვენმა კლიენტებმა იმაზე გაამახვილონ ყურადღება, რასაც საუკეთესოდ აკეთებენ, ხოლო ვებსაიტი მათთვის იმუშავებს.',
    null, 0),
 
-  ('value', 'Quality first', 'We never ship something we would not be proud to show. Clean design, solid engineering and attention to detail in every project.', 'gem', 0),
-  ('value', 'Honest partnership', 'Clear prices, clear timelines and clear communication. Clients always know what they are paying for and what comes next.', 'handshake', 1),
-  ('value', 'Built for growth', 'Websites that are easy to extend: new pages, new languages and new features as our clients'' businesses grow.', 'trending-up', 2),
+  ('value', 'ხარისხი უპირველეს ყოვლისა', 'არასდროს ვაბარებთ ნამუშევარს, რომლის ჩვენებაც არ გვეამაყება. სუფთა დიზაინი, საიმედო ტექნიკური შესრულება და დეტალებისადმი ყურადღება ყველა პროექტში.', 'gem', 0),
+  ('value', 'გულწრფელი პარტნიორობა', 'მკაფიო ფასები, მკაფიო ვადები და მკაფიო კომუნიკაცია. კლიენტმა ყოველთვის იცის, რაში იხდის და რა არის შემდეგი ნაბიჯი.', 'handshake', 1),
+  ('value', 'ზრდაზე ორიენტირებული', 'ვებსაიტები, რომელთა გაფართოებაც მარტივია: ახალი გვერდები, ახალი ენები და ახალი ფუნქციები — კლიენტის ბიზნესის ზრდასთან ერთად.', 'trending-up', 2),
 
-  ('service', 'Website Development',
-   'Professional websites that represent a business at its best.
-- Modern custom websites
-- Business websites
-- Multilingual websites
-- Custom-designed websites for local and international businesses',
+  ('service', 'ვებსაიტების დამზადება',
+   'პროფესიონალური ვებსაიტები, რომლებიც ბიზნესს საუკეთესოდ წარადგენს.
+- თანამედროვე, ინდივიდუალური ვებსაიტები
+- ბიზნეს ვებსაიტები
+- მრავალენოვანი ვებსაიტები
+- ინდივიდუალური დიზაინის ვებსაიტები ადგილობრივი და საერთაშორისო ბიზნესებისთვის',
    'globe', 0),
 
-  ('service', 'Digital QR Menus',
-   'Digital menus for cafes, bars, restaurants and other hospitality businesses. Customers scan the QR code with their smartphone and instantly open the menu — no physical menu needed.
-- Digital menu website
-- QR code integration
-- QR code stickers
-- Tabletop QR code stands (pyramid-style displays)',
+  ('service', 'ციფრული QR მენიუ',
+   'ციფრული მენიუ კაფეებისთვის, ბარებისთვის, რესტორნებისა და სხვა სასტუმრო-სარესტორნო ბიზნესებისთვის. სტუმარი სმარტფონით ასკანერებს QR კოდს და მენიუ მაშინვე იხსნება — ფიზიკური მენიუ საჭირო აღარ არის.
+- ციფრული მენიუს ვებსაიტი
+- QR კოდის ინტეგრაცია
+- QR კოდის სტიკერები
+- მაგიდის QR სადგამები (პირამიდის ფორმის)',
    'qr-code', 1);
 
 -- -----------------------------------------------------------------------------
 -- Message categories
 -- -----------------------------------------------------------------------------
 insert into public.message_categories (name, sort_order) values
-  ('Initial Contact', 0),
-  ('Website Development Offer', 1),
-  ('Website Redesign Offer', 2),
-  ('QR Digital Menu Offer', 3),
-  ('Follow-up Messages', 4),
-  ('Price Explanation', 5),
-  ('General Questions and Answers', 6);
+  ('პირველი კონტაქტი', 0),
+  ('ვებსაიტის დამზადების შეთავაზება', 1),
+  ('ვებსაიტის რედიზაინის შეთავაზება', 2),
+  ('ციფრული QR მენიუს შეთავაზება', 3),
+  ('განმეორებითი შეტყობინებები', 4),
+  ('ფასის ახსნა', 5),
+  ('ზოგადი კითხვები და პასუხები', 6);
 
 -- -----------------------------------------------------------------------------
 -- Sample message templates
@@ -55,77 +55,77 @@ insert into public.message_categories (name, sort_order) values
 insert into public.message_templates (category_id, title, description, content, sort_order)
 select c.id, t.title, t.description, t.content, t.sort_order
 from (values
-  ('Initial Contact',
-   'First introduction',
-   'A short, friendly first message for a business we have not spoken to before.',
-   'Hello! My name is [Your name] and I''m reaching out from LUMEN — we build modern, professional websites for businesses in Georgia and abroad.
+  ('პირველი კონტაქტი',
+   'პირველი გაცნობა',
+   'მოკლე, მეგობრული პირველი შეტყობინება ბიზნესისთვის, რომელსაც ჯერ არ დავკავშირებივართ.',
+   'გამარჯობა! მე ვარ [თქვენი სახელი], LUMEN-იდან — ჩვენ ვქმნით თანამედროვე, პროფესიონალურ ვებსაიტებს ბიზნესებისთვის საქართველოსა და საზღვარგარეთ.
 
-I came across [Business name] and really liked what you do. I think a well-designed website could help you reach even more customers.
+[ბიზნესის სახელი]-ს საქმიანობა ძალიან მომეწონა და ვფიქრობ, კარგად შექმნილი ვებსაიტი კიდევ უფრო მეტ მომხმარებელთან დაკავშირებაში დაგეხმარებათ.
 
-Would you be open to a short chat this week? I''d be happy to share a few ideas, with no obligation.
+ხომ არ გექნებათ ამ კვირაში რამდენიმე წუთი მოკლე საუბრისთვის? სიამოვნებით გაგიზიარებთ რამდენიმე იდეას, ყოველგვარი ვალდებულების გარეშე.
 
-Best regards,
-[Your name]
+პატივისცემით,
+[თქვენი სახელი]
 LUMEN',
    0),
 
-  ('Website Development Offer',
-   'New website offer',
-   'For businesses without a website. Explains what LUMEN delivers.',
-   'Hello [Name],
+  ('ვებსაიტის დამზადების შეთავაზება',
+   'ახალი ვებსაიტის შეთავაზება',
+   'ბიზნესებისთვის, რომლებსაც ვებსაიტი არ აქვთ. აღწერს, რას აკეთებს LUMEN.',
+   'გამარჯობა, [სახელი]!
 
-Thank you for your time today! As promised, here is a short overview of what LUMEN can build for [Business name]:
+გმადლობთ დღევანდელი დროისთვის! როგორც შევთანხმდით, გიგზავნით მოკლე მიმოხილვას, რისი შექმნაც შეუძლია LUMEN-ს [ბიზნესის სახელი]-სთვის:
 
-• A modern, mobile-friendly website designed around your brand
-• Clear pages for your services, contact details and location
-• Multilingual support (Georgian, English and more)
-• Fast loading and easy to find on Google
+• თანამედროვე, მობილურზე მორგებული ვებსაიტი, შექმნილი თქვენი ბრენდის სტილში
+• მკაფიო გვერდები თქვენი სერვისების, საკონტაქტო ინფორმაციისა და მისამართისთვის
+• მრავალენოვანი მხარდაჭერა (ქართული, ინგლისური და სხვა)
+• სწრაფი ჩატვირთვა და მარტივად მოძებნა Google-ში
 
-We handle everything from design to launch, so you don''t need any technical knowledge. If you''d like, I can prepare a personalized offer with a timeline and price.
+ყველაფერს ჩვენ ვაკეთებთ — დიზაინიდან გაშვებამდე, ამიტომ ტექნიკური ცოდნა არ დაგჭირდებათ. თუ გსურთ, მოგიმზადებთ ინდივიდუალურ შეთავაზებას ვადებითა და ფასით.
 
-Best regards,
-[Your name]
+პატივისცემით,
+[თქვენი სახელი]
 LUMEN',
    0),
 
-  ('QR Digital Menu Offer',
-   'QR menu for restaurants and cafes',
-   'For cafes, bars and restaurants. Introduces the digital QR menu.',
-   'Hello [Name],
+  ('ციფრული QR მენიუს შეთავაზება',
+   'QR მენიუ რესტორნებისა და კაფეებისთვის',
+   'კაფეებისთვის, ბარებისა და რესტორნებისთვის. აცნობს ციფრულ QR მენიუს.',
+   'გამარჯობა, [სახელი]!
 
-I''m [Your name] from LUMEN. We create digital QR menus for cafes and restaurants.
+მე ვარ [თქვენი სახელი], LUMEN-იდან. ჩვენ ვქმნით ციფრულ QR მენიუებს კაფეებისა და რესტორნებისთვის.
 
-Your guests simply scan a QR code on the table and the full menu opens on their phone — with photos, prices and multiple languages. You can update dishes and prices at any time without reprinting anything.
+სტუმარი უბრალოდ ასკანერებს მაგიდაზე განთავსებულ QR კოდს და სრული მენიუ მის ტელეფონში იხსნება — ფოტოებით, ფასებით და რამდენიმე ენაზე. კერძებისა და ფასების განახლება ნებისმიერ დროს შეგიძლიათ, ხელახლა ბეჭდვის გარეშე.
 
-We also provide QR stickers and stylish tabletop stands for every table.
+ასევე გთავაზობთ QR სტიკერებს და ელეგანტურ სადგამებს ყველა მაგიდისთვის.
 
-Would you like to see a live example?
+გსურთ, გაჩვენოთ მოქმედი მაგალითი?
 
-Best regards,
-[Your name]
+პატივისცემით,
+[თქვენი სახელი]
 LUMEN',
    0),
 
-  ('Follow-up Messages',
-   'Gentle follow-up',
-   'Send 3–5 days after the first message if there was no reply.',
-   'Hello [Name],
+  ('განმეორებითი შეტყობინებები',
+   'თავაზიანი შეხსენება',
+   'გაგზავნეთ პირველი შეტყობინებიდან 3–5 დღეში, თუ პასუხი არ მიგიღიათ.',
+   'გამარჯობა, [სახელი]!
 
-I just wanted to follow up on my previous message about a website for [Business name]. I know things get busy, so no pressure at all.
+მინდოდა შეგახსენოთ ჩემი წინა შეტყობინება [ბიზნესის სახელი]-ს ვებსაიტთან დაკავშირებით. ვიცი, რომ დაკავებული ხართ, ასე რომ, არანაირი ზეწოლა.
 
-If it''s helpful, I can send a few examples of websites we''ve built for similar businesses.
+თუ გამოგადგებათ, შემიძლია გამოგიგზავნოთ ვებსაიტების რამდენიმე მაგალითი, რომლებიც მსგავსი ბიზნესებისთვის შევქმენით.
 
-Have a great day!
-[Your name]
+წარმატებულ დღეს გისურვებთ!
+[თქვენი სახელი]
 LUMEN',
    0),
 
-  ('General Questions and Answers',
-   'How long does it take?',
-   'Answer to the common question about project timelines.',
-   'Great question! Most business websites are ready within 2–4 weeks, depending on the number of pages and languages. QR digital menus are usually ready within a few days.
+  ('ზოგადი კითხვები და პასუხები',
+   'რამდენ ხანს გრძელდება?',
+   'პასუხი ხშირ კითხვაზე პროექტის ვადების შესახებ.',
+   'კარგი კითხვაა! ბიზნეს ვებსაიტების უმეტესობა 2–4 კვირაში მზადდება — გვერდებისა და ენების რაოდენობის მიხედვით. ციფრული QR მენიუ, როგორც წესი, რამდენიმე დღეში მზადდება.
 
-We''ll agree on a clear timeline before we start, and keep you updated at every step.',
+სამუშაოს დაწყებამდე მკაფიო ვადებზე შევთანხმდებით და ყოველ ეტაპზე საქმის კურსში გამყოფთ.',
    0)
 ) as t(category, title, description, content, sort_order)
 join public.message_categories c on c.name = t.category;
@@ -137,43 +137,43 @@ insert into public.pricing_packages
   (name, description, price, currency, price_label, features, page_count, languages,
    additional_services, payment_conditions, additional_notes, is_featured, sort_order)
 values
-  ('Starter',
-   'A clean, professional website for small businesses getting online.',
-   900, 'GEL', 'one-time',
-   array['Custom design based on brand colors', 'Mobile-friendly layout', 'Contact form & Google Maps', 'Basic SEO setup'],
-   'Up to 4 pages',
-   array['Georgian', 'English'],
-   array['Domain & hosting setup'],
-   '50% upfront, 50% on launch.',
-   'Sample package for testing — edit or delete it in the Admin Panel.',
+  ('სტარტერი',
+   'სუფთა, პროფესიონალური ვებსაიტი მცირე ბიზნესებისთვის, რომლებიც ონლაინ სივრცეში პირველ ნაბიჯებს დგამენ.',
+   900, 'GEL', 'ერთჯერადად',
+   array['ბრენდის ფერებზე დაფუძნებული ინდივიდუალური დიზაინი', 'მობილურზე მორგებული განლაგება', 'საკონტაქტო ფორმა და Google Maps', 'საბაზისო SEO პარამეტრები'],
+   '4 გვერდამდე',
+   array['ქართული', 'ინგლისური'],
+   array['დომენისა და ჰოსტინგის მოწყობა'],
+   '50% წინასწარ, 50% გაშვებისას.',
+   'სატესტო პაკეტი — შეგიძლიათ შეცვალოთ ან წაშალოთ ადმინ-პანელში.',
    false, 0),
 
-  ('Business',
-   'Our most popular option for growing businesses.',
-   1800, 'GEL', 'one-time',
-   array['Everything in Starter', 'Fully custom design', 'Multilingual website', 'Blog or news section', 'Google Analytics setup'],
-   'Up to 10 pages',
-   array['Georgian', 'English', 'Russian'],
-   array['Content writing support', 'Social media integration'],
-   '50% upfront, 50% on launch.',
-   'Sample package for testing — edit or delete it in the Admin Panel.',
+  ('ბიზნესი',
+   'ჩვენი ყველაზე პოპულარული არჩევანი მზარდი ბიზნესებისთვის.',
+   1800, 'GEL', 'ერთჯერადად',
+   array['ყველაფერი, რაც სტარტერშია', 'სრულად ინდივიდუალური დიზაინი', 'მრავალენოვანი ვებსაიტი', 'ბლოგის ან სიახლეების განყოფილება', 'Google Analytics-ის დაყენება'],
+   '10 გვერდამდე',
+   array['ქართული', 'ინგლისური', 'რუსული'],
+   array['ტექსტების მომზადებაში დახმარება', 'სოციალურ ქსელებთან ინტეგრაცია'],
+   '50% წინასწარ, 50% გაშვებისას.',
+   'სატესტო პაკეტი — შეგიძლიათ შეცვალოთ ან წაშალოთ ადმინ-პანელში.',
    true, 1),
 
-  ('QR Digital Menu',
-   'A digital menu for cafes, bars and restaurants.',
-   350, 'GEL', 'one-time',
-   array['Digital menu website', 'Unique QR code', 'Photos, prices and categories', 'Easy menu updates'],
-   '1 menu',
-   array['Georgian', 'English'],
-   array['QR code stickers', 'Tabletop QR stands (pyramid-style)'],
-   'Full payment before launch.',
-   'Sample package for testing — edit or delete it in the Admin Panel.',
+  ('ციფრული QR მენიუ',
+   'ციფრული მენიუ კაფეებისთვის, ბარებისა და რესტორნებისთვის.',
+   350, 'GEL', 'ერთჯერადად',
+   array['ციფრული მენიუს ვებსაიტი', 'უნიკალური QR კოდი', 'ფოტოები, ფასები და კატეგორიები', 'მენიუს მარტივი განახლება'],
+   '1 მენიუ',
+   array['ქართული', 'ინგლისური'],
+   array['QR კოდის სტიკერები', 'მაგიდის QR სადგამები (პირამიდის ფორმის)'],
+   'სრული გადახდა გაშვებამდე.',
+   'სატესტო პაკეტი — შეგიძლიათ შეცვალოთ ან წაშალოთ ადმინ-პანელში.',
    false, 2);
 
 -- -----------------------------------------------------------------------------
 -- Sample payment options & principles
 -- -----------------------------------------------------------------------------
 insert into public.payment_options (title, description, sort_order) values
-  ('Split payment', 'Website projects are paid in two parts: 50% before work begins and the remaining 50% when the website is ready to launch.', 0),
-  ('Bank transfer', 'Payments are made by bank transfer to LUMEN''s company account. An invoice is issued for every payment.', 1),
-  ('Clear scope first', 'Prices are confirmed in writing before work starts. Any additional work is discussed and agreed with the client in advance.', 2);
+  ('ეტაპობრივი გადახდა', 'ვებსაიტის პროექტის ღირებულება ორ ნაწილად იხდება: 50% სამუშაოს დაწყებამდე, დარჩენილი 50% კი — როცა ვებსაიტი გასაშვებად მზად არის.', 0),
+  ('საბანკო გადარიცხვა', 'გადახდა ხორციელდება საბანკო გადარიცხვით LUMEN-ის კომპანიის ანგარიშზე. ყოველ გადახდაზე გაიცემა ინვოისი.', 1),
+  ('ჯერ — სამუშაოს მკაფიო მოცულობა', 'ფასი წერილობით დასტურდება სამუშაოს დაწყებამდე. ნებისმიერი დამატებითი სამუშაო წინასწარ განიხილება და კლიენტთან თანხმდება.', 2);

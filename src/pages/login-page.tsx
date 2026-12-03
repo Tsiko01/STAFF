@@ -25,9 +25,9 @@ function GoogleIcon() {
 const CURRENT_YEAR = new Date().getFullYear()
 
 const HIGHLIGHTS = [
-  { icon: Sparkles, title: "Company essentials", text: "Who we are, what we offer and how we talk about it." },
-  { icon: MessagesSquare, title: "Ready-made messages", text: "Proven client messages, one click to copy." },
-  { icon: Wallet, title: "Pricing & payments", text: "Always-current packages and payment terms." },
+  { icon: Sparkles, title: "მთავარი კომპანიის შესახებ", text: "ვინ ვართ, რას ვთავაზობთ და როგორ ვსაუბრობთ ამაზე." },
+  { icon: MessagesSquare, title: "მზა შეტყობინებები", text: "გამოცდილი შეტყობინებები კლიენტებისთვის — კოპირება ერთი დაჭერით." },
+  { icon: Wallet, title: "ფასები და გადახდები", text: "ყოველთვის განახლებული პაკეტები და გადახდის პირობები." },
 ]
 
 export function LoginPage() {
@@ -52,7 +52,7 @@ export function LoginPage() {
       // The browser now redirects to Google.
     } catch (error) {
       setPending(false)
-      toast.error("Couldn't start Google sign-in", { description: errorMessage(error) })
+      toast.error("Google-ით შესვლის დაწყება ვერ მოხერხდა", { description: errorMessage(error) })
     }
   }
 
@@ -62,11 +62,15 @@ export function LoginPage() {
       <aside className="relative hidden overflow-hidden border-r bg-secondary/60 lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div className="lumen-dots absolute inset-0 opacity-60" aria-hidden="true" />
         <div className="lumen-glow absolute inset-0" aria-hidden="true" />
-        <LumenLogo subtitle="Staff Platform" className="relative" />
+        <LumenLogo subtitle="თანამშრომლების პლატფორმა" className="relative" />
 
         <div className="relative max-w-md space-y-8">
           <h2 className="font-display text-5xl leading-[1.02] tracking-tight">
-            Everything you need to represent <em className="text-lumen-strong">LUMEN</em>.
+            ყველაფერი, რაც{" "}
+            <span className="whitespace-nowrap">
+              <em className="text-lumen-strong">LUMEN</em>-ის
+            </span>{" "}
+            წარსადგენად გჭირდებათ.
           </h2>
           <ul className="space-y-5">
             {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
@@ -84,22 +88,24 @@ export function LoginPage() {
         </div>
 
         <p className="relative text-xs text-muted-foreground">
-          © {CURRENT_YEAR} LUMEN · Internal use only
+          © {CURRENT_YEAR} LUMEN · მხოლოდ შიდა გამოყენებისთვის
         </p>
       </aside>
 
       {/* Sign-in */}
       <main className="flex flex-col items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm">
-          <LumenLogo subtitle="Staff Platform" className="mb-12 lg:hidden" />
+          <LumenLogo subtitle="თანამშრომლების პლატფორმა" className="mb-12 lg:hidden" />
 
           <p className="text-xs font-semibold tracking-[0.18em] text-lumen-strong uppercase">
-            Team sign-in
+            გუნდის შესვლა
           </p>
-          <h1 className="mt-2 font-display text-4xl tracking-tight">Welcome to LUMEN</h1>
+          <h1 className="mt-2 font-display text-4xl tracking-tight">
+            მოგესალმებით <span className="whitespace-nowrap">LUMEN-ში</span>
+          </h1>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Sign in or create your account with Google. You'll stay signed in on this device and
-            we'll ask you to confirm your account every 30 days.
+            შედით ან შექმენით ანგარიში Google-ით. ამ მოწყობილობაზე სისტემაში დარჩებით, ხოლო
+            ანგარიშის დადასტურებას ყოველ 30 დღეში ერთხელ გთხოვთ.
           </p>
 
           <Button
@@ -110,22 +116,22 @@ export function LoginPage() {
             disabled={pending || !isSupabaseConfigured}
           >
             {pending ? <Loader2 className="animate-spin" /> : <GoogleIcon />}
-            {pending ? "Redirecting to Google…" : "Continue with Google"}
+            {pending ? "გადამისამართება Google-ზე…" : "გაგრძელება Google-ით"}
           </Button>
 
           {!isSupabaseConfigured ? (
             <p className="mt-4 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive">
-              Supabase isn't configured. Add <code>VITE_SUPABASE_URL</code> and{" "}
-              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to your <code>.env</code> file and restart
-              the dev server.
+              Supabase არ არის დაკავშირებული. დაამატეთ <code>VITE_SUPABASE_URL</code> და{" "}
+              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> ფაილში <code>.env</code> და გადატვირთეთ
+              სერვერი.
             </p>
           ) : null}
 
           <div className="mt-10 flex gap-3 rounded-xl border bg-card p-4">
             <LockKeyhole className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              This platform is for LUMEN team members only. New accounts get access once an
-              administrator approves them.
+              ეს პლატფორმა მხოლოდ LUMEN-ის გუნდის წევრებისთვისაა. ახალი ანგარიში წვდომას
+              ადმინისტრატორის დადასტურების შემდეგ იღებს.
             </p>
           </div>
         </div>

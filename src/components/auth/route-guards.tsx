@@ -17,7 +17,7 @@ export function RequireStaff() {
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   }
 
-  if (profileLoading) return <FullScreenLoader label="Loading your workspace…" />
+  if (profileLoading) return <FullScreenLoader label="თქვენი სამუშაო სივრცე იტვირთება…" />
 
   if (profileError) {
     return <AccessProblemPage kind="error" error={profileError} onRetry={() => void refetchProfile()} />

@@ -1,0 +1,74 @@
+import { useEffect, useState } from "react"
+
+import type { InternClient, Profile } from "@/types/database"
+
+/** Interns must bring in a client within this many days of getting the role. */
+export const INTERN_DAYS = 7
+export const CLIENTS_REQUIRED = 1
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export type InternshipStatus = {
+  startedAt: Date
+  endsAt: Date
+  remainingMs: number
+  expired: boolean
+  /** Clients recorded inside the 7-day window. */
+  clientCount: number
+  qualified: boolean
+  /** 1-based day of the trial, capped at INTERN_DAYS. */
+  day: number
+}
+
+/** Null when the profile has no trial (not an intern, or the start time is missing). */
+export function internshipStatus(
+  profile: Pick<Profile, "id" | "intern_started_at">,
+  clients: InternClient[],
+  now = Date.now()
+): InternshipStatus | null {
+  if (!profile.intern_started_at) return null
+  const startedAt = new Date(profile.intern_started_at)
+  const endsAt = new Date(startedAt.getTime() + INTERN_DAYS * DAY_MS)
+  const clientCount = clients.filter((c) => {
+    if (c.intern_id !== profile.id) return false
+    const t = new Date(c.created_at).getTime()
+    return t >= startedAt.getTime() && t <= endsAt.getTime()
+  }).length
+  const remainingMs = Math.max(0, endsAt.getTime() - now)
+  return {
+    startedAt,
+    endsAt,
+    remainingMs,
+    expired: remainingMs === 0,
+    clientCount,
+    qualified: clientCount >= CLIENTS_REQUIRED,
+    day: Math.min(INTERN_DAYS, Math.floor((now - startedAt.getTime()) / DAY_MS) + 1),
+  }
+}
+
+export function splitDuration(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  return {
+    days: Math.floor(total / 86_400),
+    hours: Math.floor((total % 86_400) / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+    seconds: total % 60,
+  }
+}
+
+/** e.g. "5 დღე 03:12:09" */
+export function formatCountdown(ms: number) {
+  const { days, hours, minutes, seconds } = splitDuration(ms)
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${days} დღე ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+}
+
+/** Current time, re-rendered every `intervalMs`. */
+export function useNow(intervalMs = 1000) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), intervalMs)
+    return () => window.clearInterval(id)
+  }, [intervalMs])
+  return now
+}

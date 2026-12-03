@@ -76,7 +76,7 @@ function TemplateCard({
             className={cn("transition-transform", expanded && "rotate-180")}
             data-icon="inline-start"
           />
-          {expanded ? "Show less" : "Show full message"}
+          {expanded ? "ნაკლების ჩვენება" : "სრული შეტყობინების ჩვენება"}
         </Button>
       ) : null}
     </article>
@@ -85,7 +85,7 @@ function TemplateCard({
 
 function TemplatesSkeleton() {
   return (
-    <div className="grid gap-5 lg:grid-cols-2" aria-label="Loading messages">
+    <div className="grid gap-5 lg:grid-cols-2" aria-label="შეტყობინებები იტვირთება">
       {Array.from({ length: 4 }).map((_, i) => (
         <Skeleton key={i} className="h-72 rounded-2xl" />
       ))}
@@ -135,9 +135,9 @@ export function MessagesPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Client communication"
-        title="Client Messages"
-        description="Ready-to-send messages for every stage of the conversation. Personalize the [bracketed] parts, then copy and send."
+        eyebrow="კომუნიკაცია კლიენტებთან"
+        title="შეტყობინებები კლიენტებისთვის"
+        description="მზა შეტყობინებები საუბრის ყველა ეტაპისთვის. შეცვალეთ [ფრჩხილებში] მოცემული ნაწილები, შემდეგ დააკოპირეთ და გაგზავნეთ."
       />
 
       {isPending ? (
@@ -153,13 +153,13 @@ export function MessagesPage() {
       ) : total === 0 ? (
         <EmptyState
           icon={MessagesSquare}
-          title="No message templates yet"
-          description="Templates for reaching out to clients will appear here once an administrator adds them."
+          title="შეტყობინებების შაბლონები ჯერ არ არის"
+          description="კლიენტებთან დასაკავშირებელი შაბლონები აქ გამოჩნდება, როგორც კი ადმინისტრატორი დაამატებს."
           action={
             isAdmin ? (
               <Button asChild variant="outline">
                 <Link to="/admin/templates">
-                  Add templates
+                  შაბლონების დამატება
                   <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
@@ -174,9 +174,9 @@ export function MessagesPage() {
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search messages…"
+                placeholder="შეტყობინებების ძებნა…"
                 className="h-10 rounded-xl bg-card pr-9 pl-9"
-                aria-label="Search messages"
+                aria-label="შეტყობინებების ძებნა"
               />
               {query ? (
                 <Button
@@ -184,7 +184,7 @@ export function MessagesPage() {
                   size="icon-xs"
                   className="absolute top-1/2 right-2 -translate-y-1/2"
                   onClick={() => setQuery("")}
-                  aria-label="Clear search"
+                  aria-label="ძებნის გასუფთავება"
                 >
                   <X />
                 </Button>
@@ -195,7 +195,7 @@ export function MessagesPage() {
               <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
                 <TabsList className="w-max flex-nowrap justify-start gap-1 rounded-xl bg-secondary p-1 group-data-horizontal/tabs:h-auto sm:w-auto sm:flex-wrap">
                   <TabsTrigger value={ALL} className="h-8 flex-none rounded-lg px-3">
-                    All <span className="text-muted-foreground tabular-nums">{total}</span>
+                    ყველა <span className="text-muted-foreground tabular-nums">{total}</span>
                   </TabsTrigger>
                   {(categories.data ?? []).map((category) => (
                     <TabsTrigger key={category.id} value={category.id} className="h-8 flex-none rounded-lg px-3">
@@ -207,7 +207,7 @@ export function MessagesPage() {
                   ))}
                   {hasUncategorized ? (
                     <TabsTrigger value={UNCATEGORIZED} className="h-8 flex-none rounded-lg px-3">
-                      Uncategorized
+                      კატეგორიის გარეშე
                       <span className="text-muted-foreground tabular-nums">
                         {counts.get(UNCATEGORIZED)}
                       </span>
@@ -235,14 +235,14 @@ export function MessagesPage() {
           ) : (
             <EmptyState
               icon={Search}
-              title={query ? "No messages match your search" : "No messages in this category yet"}
+              title={query ? "თქვენს ძებნას შეტყობინება არ შეესაბამება" : "ამ კატეგორიაში შეტყობინებები ჯერ არ არის"}
               description={
-                query ? "Try a different word, or clear the search." : "Choose another category above."
+                query ? "სცადეთ სხვა სიტყვა ან გაასუფთავეთ ძებნა." : "აირჩიეთ სხვა კატეგორია ზემოთ."
               }
               action={
                 query ? (
                   <Button variant="outline" onClick={() => setQuery("")}>
-                    Clear search
+                    ძებნის გასუფთავება
                   </Button>
                 ) : null
               }

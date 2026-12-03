@@ -14,13 +14,13 @@ import type { CompanyInfo } from "@/types/database"
 
 function greeting() {
   const hour = new Date().getHours()
-  if (hour < 12) return "Good morning"
-  if (hour < 18) return "Good afternoon"
-  return "Good evening"
+  if (hour < 12) return "დილა მშვიდობისა"
+  if (hour < 18) return "გამარჯობა"
+  return "საღამო მშვიდობისა"
 }
 
 function WelcomeHero() {
-  const { profile, isAdmin } = useAuth()
+  const { profile, isAdmin, isIntern } = useAuth()
   const name = firstName(profile?.full_name)
 
   return (
@@ -38,16 +38,19 @@ function WelcomeHero() {
                 {name ? `, ${name}` : ""}
               </p>
               <p className="text-xs text-muted-foreground">
-                {isAdmin ? "Administrator" : "LUMEN team"}
+                {isAdmin ? "ადმინისტრატორი" : isIntern ? "სტაჟიორი" : "LUMEN-ის გუნდი"}
               </p>
             </div>
           </div>
           <h1 className="font-display text-5xl leading-[0.98] tracking-tight sm:text-6xl">
-            Welcome to <span className="text-lumen-strong italic">LUMEN</span>
+            მოგესალმებით{" "}
+            <span className="whitespace-nowrap">
+              <span className="text-lumen-strong italic">LUMEN</span>-ში
+            </span>
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Everything you need to represent LUMEN and connect with potential clients, all in one
-            place.
+            ყველაფერი, რაც LUMEN-ის წარსადგენად და პოტენციურ კლიენტებთან დასაკავშირებლად
+            გჭირდებათ — ერთ სივრცეში.
           </p>
         </div>
 
@@ -56,20 +59,20 @@ function WelcomeHero() {
             <Button asChild size="lg" className="h-10 rounded-xl px-4">
               <Link to="/admin">
                 <ShieldCheck data-icon="inline-start" />
-                Enter Admin Panel
+                ადმინ-პანელში შესვლა
               </Link>
             </Button>
           ) : null}
           <Button asChild size="lg" variant="outline" className="h-10 rounded-xl bg-card px-4">
             <Link to="/messages">
               <MessagesSquare data-icon="inline-start" />
-              Client messages
+              შეტყობინებები კლიენტებისთვის
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="h-10 rounded-xl bg-card px-4">
             <Link to="/pricing">
               <Wallet data-icon="inline-start" />
-              Pricing
+              ფასები
             </Link>
           </Button>
         </div>
@@ -88,7 +91,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 function CompanySkeleton() {
   return (
-    <div className="space-y-10" aria-label="Loading company information">
+    <div className="space-y-10" aria-label="კომპანიის ინფორმაცია იტვირთება">
       <div className="grid gap-6 lg:grid-cols-2">
         <Skeleton className="h-52 rounded-2xl" />
         <Skeleton className="h-52 rounded-2xl" />
@@ -118,7 +121,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
         <section className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
           {about.map((item) => (
             <article key={item.id} className="rounded-2xl border bg-card p-6 sm:p-8">
-              <SectionLabel>About us</SectionLabel>
+              <SectionLabel>ჩვენ შესახებ</SectionLabel>
               <h2 className="font-display text-3xl tracking-tight">{item.title}</h2>
               <RichText content={item.content} className="mt-4 text-[0.95rem]" />
             </article>
@@ -133,7 +136,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
                 aria-hidden="true"
               />
               <p className="relative mb-4 text-xs font-semibold tracking-[0.18em] text-lumen uppercase">
-                Mission
+                მისია
               </p>
               <h2 className="relative font-display text-3xl tracking-tight">{item.title}</h2>
               <RichText
@@ -147,7 +150,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
 
       {values.length ? (
         <section>
-          <SectionLabel>Our values</SectionLabel>
+          <SectionLabel>ჩვენი ფასეულობები</SectionLabel>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {values.map((item) => {
               const Icon = iconFor(item.icon)
@@ -167,7 +170,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
 
       {services.length ? (
         <section>
-          <SectionLabel>Our services</SectionLabel>
+          <SectionLabel>ჩვენი სერვისები</SectionLabel>
           <div className="grid gap-6 md:grid-cols-2">
             {services.map((item, index) => {
               const Icon = iconFor(item.icon)
@@ -213,13 +216,13 @@ export function AboutPage() {
       ) : data.length === 0 ? (
         <EmptyState
           icon={Building2}
-          title="Company information is on its way"
-          description="Details about LUMEN, our mission and services will appear here once an administrator adds them."
+          title="კომპანიის ინფორმაცია მალე დაემატება"
+          description="ინფორმაცია LUMEN-ის, ჩვენი მისიისა და სერვისების შესახებ აქ გამოჩნდება, როგორც კი ადმინისტრატორი დაამატებს."
           action={
             isAdmin ? (
               <Button asChild variant="outline">
                 <Link to="/admin/company">
-                  Add company information
+                  კომპანიის ინფორმაციის დამატება
                   <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>

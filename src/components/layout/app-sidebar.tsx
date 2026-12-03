@@ -1,4 +1,4 @@
-import { LogOut, ShieldCheck, UserRound } from "lucide-react"
+import { GraduationCap, LogOut, ShieldCheck, UserRound } from "lucide-react"
 import { NavLink, useLocation } from "react-router"
 
 import { LumenLogo, LumenMark } from "@/components/brand/lumen-logo"
@@ -31,7 +31,7 @@ const itemClass =
 
 export function AppSidebar() {
   const { pathname } = useLocation()
-  const { profile, isAdmin, signOut } = useAuth()
+  const { profile, isAdmin, isIntern, signOut } = useAuth()
   const { isMobile, setOpenMobile } = useSidebar()
 
   const closeOnMobile = () => {
@@ -66,31 +66,34 @@ export function AppSidebar() {
           to="/"
           onClick={closeOnMobile}
           className="flex items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-          aria-label="LUMEN home"
+          aria-label="LUMEN — მთავარი"
         >
-          <LumenLogo subtitle="Staff Platform" className="group-data-[collapsible=icon]:hidden" />
+          <LumenLogo subtitle="თანამშრომლების პლატფორმა" className="group-data-[collapsible=icon]:hidden" />
           <LumenMark className="hidden group-data-[collapsible=icon]:block" />
         </NavLink>
       </SidebarHeader>
 
       <SidebarContent className="px-1">
         <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupLabel>სამუშაო სივრცე</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu className="gap-1">{WORKSPACE_NAV.map(renderItem)}</SidebarMenu>
+            <SidebarMenu className="gap-1">
+              {isIntern ? renderItem({ title: "ჩემი სტაჟირება", to: "/internship", icon: GraduationCap }) : null}
+              {WORKSPACE_NAV.map(renderItem)}
+            </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
         {isAdmin ? (
           <SidebarGroup>
-            <SidebarGroupLabel>Administration</SidebarGroupLabel>
+            <SidebarGroupLabel>ადმინისტრირება</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
                     isActive={adminActive}
-                    tooltip="Admin Panel"
+                    tooltip="ადმინ-პანელი"
                     className={cn(
                       itemClass,
                       "border border-dashed border-lumen/50 bg-lumen-soft/60 text-lumen-strong hover:bg-lumen-soft data-[active=true]:border-solid group-data-[collapsible=icon]:border-0"
@@ -98,7 +101,7 @@ export function AppSidebar() {
                   >
                     <NavLink to="/admin" onClick={closeOnMobile}>
                       <ShieldCheck className="text-lumen-strong!" />
-                      <span>Admin Panel</span>
+                      <span>ადმინ-პანელი</span>
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -108,18 +111,18 @@ export function AppSidebar() {
         ) : null}
 
         <SidebarGroup className="mt-auto">
-          <SidebarGroupLabel>Account</SidebarGroupLabel>
+          <SidebarGroupLabel>ანგარიში</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
-              {renderItem({ title: "Profile & Settings", to: "/profile", icon: UserRound })}
+              {renderItem({ title: "პროფილი და პარამეტრები", to: "/profile", icon: UserRound })}
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  tooltip="Log out"
+                  tooltip="გასვლა"
                   className={cn(itemClass, "hover:text-destructive [&>svg]:hover:text-destructive")}
                   onClick={() => void signOut()}
                 >
                   <LogOut />
-                  <span>Log out</span>
+                  <span>გასვლა</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -131,7 +134,7 @@ export function AppSidebar() {
         <div className="flex items-center gap-3 group-data-[collapsible=icon]:justify-center">
           <UserAvatar profile={profile} className="size-9" />
           <div className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold">{profile?.full_name || "LUMEN member"}</span>
+            <span className="truncate text-sm font-semibold">{profile?.full_name || "LUMEN-ის წევრი"}</span>
             <span className="truncate text-xs text-muted-foreground">{profile?.email}</span>
           </div>
         </div>

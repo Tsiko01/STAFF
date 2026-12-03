@@ -73,17 +73,17 @@ function CategoryDialog({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     const trimmed = name.trim()
-    if (!trimmed) return setError("Give the category a name.")
-    if (trimmed.length > 80) return setError("Use 80 characters or fewer.")
+    if (!trimmed) return setError("მიუთითეთ კატეგორიის სახელი.")
+    if (trimmed.length > 80) return setError("გამოიყენეთ მაქსიმუმ 80 სიმბოლო.")
     try {
       await save.mutateAsync({
         id: item?.id,
         values: { name: trimmed, sort_order: Number.parseInt(sortOrder, 10) || 0 },
       })
-      toast.success(item ? "Category updated" : "Category created")
+      toast.success(item ? "კატეგორია განახლდა" : "კატეგორია შეიქმნა")
       onClose()
     } catch (err) {
-      toast.error("Couldn't save the category", { description: errorMessage(err) })
+      toast.error("კატეგორიის შენახვა ვერ მოხერხდა", { description: errorMessage(err) })
     }
   }
 
@@ -92,21 +92,21 @@ function CategoryDialog({
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} className="grid gap-5">
           <DialogHeader>
-            <DialogTitle>{item ? "Rename category" : "New category"}</DialogTitle>
-            <DialogDescription>Categories group templates on the Client Messages page.</DialogDescription>
+            <DialogTitle>{item ? "კატეგორიის გადარქმევა" : "ახალი კატეგორია"}</DialogTitle>
+            <DialogDescription>კატეგორიები აჯგუფებს შაბლონებს გვერდზე „შეტყობინებები კლიენტებისთვის“.</DialogDescription>
           </DialogHeader>
-          <FormField label="Name" htmlFor="category-name" error={error}>
+          <FormField label="სახელი" htmlFor="category-name" error={error}>
             <Input
               id="category-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Follow-up Messages"
+              placeholder="მაგ. განმეორებითი შეტყობინებები"
               maxLength={80}
               autoFocus
               aria-invalid={Boolean(error)}
             />
           </FormField>
-          <FormField label="Display order" htmlFor="category-order" hint="Lower numbers appear first.">
+          <FormField label="რიგითობა" htmlFor="category-order" hint="უფრო მცირე ნომრის მქონე ჩანაწერი პირველი ჩანს.">
             <Input
               id="category-order"
               type="number"
@@ -118,11 +118,11 @@ function CategoryDialog({
           </FormField>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-              Cancel
+              გაუქმება
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
-              {item ? "Save changes" : "Create category"}
+              {item ? "ცვლილებების შენახვა" : "კატეგორიის შექმნა"}
             </Button>
           </DialogFooter>
         </form>
@@ -185,11 +185,11 @@ function TemplateDialog({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     const next: typeof errors = {}
-    if (!form.title.trim()) next.title = "Add a title."
-    else if (form.title.trim().length > 160) next.title = "Use 160 characters or fewer."
-    if (form.description.length > 500) next.description = "Use 500 characters or fewer."
-    if (!form.content.trim()) next.content = "Write the message staff will copy."
-    else if (form.content.length > 10000) next.content = "Use 10,000 characters or fewer."
+    if (!form.title.trim()) next.title = "დაამატეთ სათაური."
+    else if (form.title.trim().length > 160) next.title = "გამოიყენეთ მაქსიმუმ 160 სიმბოლო."
+    if (form.description.length > 500) next.description = "გამოიყენეთ მაქსიმუმ 500 სიმბოლო."
+    if (!form.content.trim()) next.content = "დაწერეთ შეტყობინება, რომელსაც თანამშრომლები დააკოპირებენ."
+    else if (form.content.length > 10000) next.content = "გამოიყენეთ მაქსიმუმ 10 000 სიმბოლო."
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -204,12 +204,12 @@ function TemplateDialog({
           sort_order: Number.parseInt(form.sortOrder, 10) || 0,
         },
       })
-      toast.success(item ? "Template updated" : "Template created", {
-        description: "It's now visible on the Client Messages page.",
+      toast.success(item ? "შაბლონი განახლდა" : "შაბლონი შეიქმნა", {
+        description: "ის უკვე ჩანს გვერდზე „შეტყობინებები კლიენტებისთვის“.",
       })
       onClose()
     } catch (err) {
-      toast.error("Couldn't save the template", { description: errorMessage(err) })
+      toast.error("შაბლონის შენახვა ვერ მოხერხდა", { description: errorMessage(err) })
     }
   }
 
@@ -218,27 +218,27 @@ function TemplateDialog({
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
         <form onSubmit={handleSubmit} className="grid gap-5">
           <DialogHeader>
-            <DialogTitle>{item ? "Edit template" : "New message template"}</DialogTitle>
+            <DialogTitle>{item ? "შაბლონის რედაქტირება" : "შეტყობინების ახალი შაბლონი"}</DialogTitle>
             <DialogDescription>
-              Staff copy the message exactly as written. Use [brackets] for parts they should personalize.
+              თანამშრომლები შეტყობინებას ზუსტად ისე აკოპირებენ, როგორც დაწერილია. [ფრჩხილებში] ჩასვით ის ნაწილები, რომლებიც მათ უნდა შეცვალონ.
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-5 sm:grid-cols-[1fr_14rem]">
-            <FormField label="Title" htmlFor="template-title" error={errors.title}>
+            <FormField label="სათაური" htmlFor="template-title" error={errors.title}>
               <Input
                 id="template-title"
                 value={form.title}
                 onChange={(e) => set("title", e.target.value)}
-                placeholder="e.g. First introduction"
+                placeholder="მაგ. პირველი გაცნობა"
                 maxLength={160}
                 aria-invalid={Boolean(errors.title)}
               />
             </FormField>
-            <FormField label="Category" htmlFor="template-category">
+            <FormField label="კატეგორია" htmlFor="template-category">
               <Select value={form.categoryId} onValueChange={(v) => set("categoryId", v)}>
                 <SelectTrigger id="template-category" className="w-full">
-                  <SelectValue placeholder="Choose a category" />
+                  <SelectValue placeholder="აირჩიეთ კატეგორია" />
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((c) => (
@@ -246,45 +246,45 @@ function TemplateDialog({
                       {c.name}
                     </SelectItem>
                   ))}
-                  <SelectItem value={NO_CATEGORY}>No category</SelectItem>
+                  <SelectItem value={NO_CATEGORY}>კატეგორიის გარეშე</SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
           </div>
 
           <FormField
-            label="Short description"
+            label="მოკლე აღწერა"
             htmlFor="template-description"
             optional
-            hint="When should staff use this message?"
+            hint="როდის უნდა გამოიყენონ თანამშრომლებმა ეს შეტყობინება?"
             error={errors.description}
           >
             <Input
               id="template-description"
               value={form.description}
               onChange={(e) => set("description", e.target.value)}
-              placeholder="e.g. Send 3–5 days after the first message"
+              placeholder="მაგ. გაგზავნეთ პირველი შეტყობინებიდან 3–5 დღეში"
               maxLength={500}
             />
           </FormField>
 
           <FormField
-            label="Message"
+            label="შეტყობინება"
             htmlFor="template-content"
             error={errors.content}
-            hint={`${form.content.length.toLocaleString()} / 10,000 characters`}
+            hint={`${form.content.length} / 10 000 სიმბოლო`}
           >
             <Textarea
               id="template-content"
               value={form.content}
               onChange={(e) => set("content", e.target.value)}
-              placeholder={"Hello [Name],\n\n…"}
+              placeholder={"გამარჯობა, [სახელი]!\n\n…"}
               className="min-h-64 font-[inherit] leading-relaxed"
               aria-invalid={Boolean(errors.content)}
             />
           </FormField>
 
-          <FormField label="Display order" htmlFor="template-order" hint="Lower numbers appear first.">
+          <FormField label="რიგითობა" htmlFor="template-order" hint="უფრო მცირე ნომრის მქონე ჩანაწერი პირველი ჩანს.">
             <Input
               id="template-order"
               type="number"
@@ -297,11 +297,11 @@ function TemplateDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-              Cancel
+              გაუქმება
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
-              {item ? "Save changes" : "Create template"}
+              {item ? "ცვლილებების შენახვა" : "შაბლონის შექმნა"}
             </Button>
           </DialogFooter>
         </form>
@@ -357,10 +357,10 @@ export function AdminTemplatesPage() {
     if (!categoryToDelete) return
     try {
       await deleteCategory.mutateAsync(categoryToDelete.id)
-      toast.success(`Deleted “${categoryToDelete.name}”`)
+      toast.success(`„${categoryToDelete.name}“ წაიშალა`)
       if (filter === categoryToDelete.id) setFilter(ALL)
     } catch (err) {
-      toast.error("Couldn't delete the category", { description: errorMessage(err) })
+      toast.error("კატეგორიის წაშლა ვერ მოხერხდა", { description: errorMessage(err) })
       throw err
     }
   }
@@ -369,9 +369,9 @@ export function AdminTemplatesPage() {
     if (!templateToDelete) return
     try {
       await deleteTemplate.mutateAsync(templateToDelete.id)
-      toast.success(`Deleted “${templateToDelete.title}”`)
+      toast.success(`„${templateToDelete.title}“ წაიშალა`)
     } catch (err) {
-      toast.error("Couldn't delete the template", { description: errorMessage(err) })
+      toast.error("შაბლონის წაშლა ვერ მოხერხდა", { description: errorMessage(err) })
       throw err
     }
   }
@@ -382,12 +382,12 @@ export function AdminTemplatesPage() {
     <div className="grid gap-6 xl:grid-cols-[1fr_20rem] xl:items-start">
       {/* Templates */}
       <AdminCard
-        title="Message templates"
-        description="Ready-to-send messages shown on the Client Messages page."
+        title="შეტყობინებების შაბლონები"
+        description="მზა შეტყობინებები, რომლებიც ჩანს გვერდზე „შეტყობინებები კლიენტებისთვის“."
         actions={
           <Button onClick={() => setTemplateEditor({ open: true, item: null })}>
             <MessageSquarePlus data-icon="inline-start" />
-            New template
+            ახალი შაბლონი
           </Button>
         }
         className="order-1 min-w-0"
@@ -407,12 +407,12 @@ export function AdminTemplatesPage() {
           <EmptyState
             className="m-5"
             icon={MessagesSquare}
-            title="No templates yet"
-            description="Create the first message your team can copy and send to clients."
+            title="შაბლონები ჯერ არ არის"
+            description="შექმენით პირველი შეტყობინება, რომელსაც გუნდი დააკოპირებს და კლიენტებს გაუგზავნის."
             action={
               <Button onClick={() => setTemplateEditor({ open: true, item: null })}>
                 <MessageSquarePlus data-icon="inline-start" />
-                New template
+                ახალი შაბლონი
               </Button>
             }
           />
@@ -424,23 +424,23 @@ export function AdminTemplatesPage() {
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search templates…"
+                  placeholder="შაბლონების ძებნა…"
                   className="pl-9"
-                  aria-label="Search templates"
+                  aria-label="შაბლონების ძებნა"
                 />
               </div>
               <Select value={filter} onValueChange={setFilter}>
-                <SelectTrigger className="w-full sm:w-56" aria-label="Filter by category">
+                <SelectTrigger className="w-full sm:w-56" aria-label="ფილტრი კატეგორიის მიხედვით">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={ALL}>All categories</SelectItem>
+                  <SelectItem value={ALL}>ყველა კატეგორია</SelectItem>
                   {categoryList.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.name}
                     </SelectItem>
                   ))}
-                  <SelectItem value={NO_CATEGORY}>No category</SelectItem>
+                  <SelectItem value={NO_CATEGORY}>კატეგორიის გარეშე</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -448,11 +448,11 @@ export function AdminTemplatesPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-full pl-5 sm:w-[55%] sm:pl-6">Template</TableHead>
-                    <TableHead className="hidden md:table-cell">Category</TableHead>
-                    <TableHead className="hidden lg:table-cell">Updated</TableHead>
+                    <TableHead className="w-full pl-5 sm:w-[55%] sm:pl-6">შაბლონი</TableHead>
+                    <TableHead className="hidden md:table-cell">კატეგორია</TableHead>
+                    <TableHead className="hidden lg:table-cell">განახლდა</TableHead>
                     <TableHead className="w-24 pr-5 text-right sm:pr-6">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">მოქმედებები</span>
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -488,7 +488,7 @@ export function AdminTemplatesPage() {
               </Table>
             ) : (
               <p className="px-6 py-10 text-center text-sm text-muted-foreground">
-                No templates match these filters.
+                ამ ფილტრებს შაბლონი არ შეესაბამება.
               </p>
             )}
           </>
@@ -497,12 +497,12 @@ export function AdminTemplatesPage() {
 
       {/* Categories */}
       <AdminCard
-        title="Categories"
-        description="Group templates by purpose."
+        title="კატეგორიები"
+        description="დააჯგუფეთ შაბლონები დანიშნულების მიხედვით."
         actions={
           <Button variant="outline" size="sm" onClick={() => setCategoryEditor({ open: true, item: null })}>
             <FolderPlus data-icon="inline-start" />
-            Add
+            დამატება
           </Button>
         }
         className="order-2 min-w-0"
@@ -515,8 +515,8 @@ export function AdminTemplatesPage() {
           <EmptyState
             className="m-4"
             icon={Tags}
-            title="No categories"
-            description="Add categories like “Initial Contact” or “Follow-up Messages”."
+            title="კატეგორიები არ არის"
+            description="დაამატეთ კატეგორიები, მაგალითად „პირველი კონტაქტი“ ან „განმეორებითი შეტყობინებები“."
           />
         ) : (
           <ul className="divide-y">
@@ -525,7 +525,7 @@ export function AdminTemplatesPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{c.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {countByCategory.get(c.id) ?? 0} template{(countByCategory.get(c.id) ?? 0) === 1 ? "" : "s"}
+                    {countByCategory.get(c.id) ?? 0} შაბლონი
                   </p>
                 </div>
                 <RowActions
@@ -553,21 +553,21 @@ export function AdminTemplatesPage() {
       <ConfirmDialog
         open={Boolean(categoryToDelete)}
         onOpenChange={(open) => !open && setCategoryToDelete(null)}
-        title={`Delete “${categoryToDelete?.name ?? ""}”?`}
+        title={`წავშალოთ „${categoryToDelete?.name ?? ""}“?`}
         description={
           deletingCategoryCount
-            ? `${deletingCategoryCount} template${deletingCategoryCount === 1 ? "" : "s"} in this category will be kept and moved to “Uncategorized”. This can't be undone.`
-            : "This category is empty. This can't be undone."
+            ? `ამ კატეგორიის ${deletingCategoryCount} შაბლონი შენარჩუნდება და გადავა „კატეგორიის გარეშე“ ჯგუფში. ამ მოქმედების გაუქმება შეუძლებელია.`
+            : "ეს კატეგორია ცარიელია. ამ მოქმედების გაუქმება შეუძლებელია."
         }
-        confirmLabel="Delete category"
+        confirmLabel="კატეგორიის წაშლა"
         onConfirm={confirmDeleteCategory}
       />
       <ConfirmDialog
         open={Boolean(templateToDelete)}
         onOpenChange={(open) => !open && setTemplateToDelete(null)}
-        title={`Delete “${templateToDelete?.title ?? ""}”?`}
-        description="Staff will no longer see this message. This can't be undone."
-        confirmLabel="Delete template"
+        title={`წავშალოთ „${templateToDelete?.title ?? ""}“?`}
+        description="თანამშრომლები ამ შეტყობინებას აღარ დაინახავენ. ამ მოქმედების გაუქმება შეუძლებელია."
+        confirmLabel="შაბლონის წაშლა"
         onConfirm={confirmDeleteTemplate}
       />
     </div>

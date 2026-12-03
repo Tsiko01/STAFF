@@ -31,13 +31,13 @@ export function AuthCallbackPage() {
     if (initializing || session || error) return
     // Give the code exchange a moment; if nothing arrives, the link was stale.
     const timer = window.setTimeout(
-      () => setError("Your sign-in link has expired or was already used. Please try again."),
+      () => setError("შესვლის ბმულს ვადა გაუვიდა ან უკვე გამოყენებულია. სცადეთ თავიდან."),
       8000
     )
     return () => window.clearTimeout(timer)
   }, [initializing, session, error])
 
-  if (!error) return <FullScreenLoader label="Signing you in…" />
+  if (!error) return <FullScreenLoader label="მიმდინარეობს შესვლა…" />
 
   return (
     <div className="flex min-h-svh items-center justify-center bg-background px-6">
@@ -45,11 +45,11 @@ export function AuthCallbackPage() {
         <div className="mx-auto mb-5 flex size-12 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
           <AlertTriangle className="size-5" />
         </div>
-        <h1 className="font-display text-3xl">Sign-in didn't complete</h1>
+        <h1 className="font-display text-3xl">შესვლა ვერ დასრულდა</h1>
         <p className="mt-2 text-sm text-muted-foreground">{error}</p>
         <Button asChild className="mt-6">
           <Link to="/login" replace>
-            Back to sign in
+            შესვლის გვერდზე დაბრუნება
           </Link>
         </Button>
       </div>

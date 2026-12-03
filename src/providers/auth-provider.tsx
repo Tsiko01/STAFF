@@ -17,7 +17,9 @@ type AuthContextValue = {
   profile: Profile | null
   role: AppRole | null
   isAdmin: boolean
+  /** Any approved member: admin, staff or intern. */
   isStaff: boolean
+  isIntern: boolean
   /** True until the stored session has been restored. */
   initializing: boolean
   profileLoading: boolean
@@ -123,7 +125,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       profile,
       role,
       isAdmin: role === "admin",
-      isStaff: role === "admin" || role === "staff",
+      isStaff: role === "admin" || role === "staff" || role === "intern",
+      isIntern: role === "intern",
       initializing,
       profileLoading: Boolean(userId) && profileQuery.isPending,
       profileError: profileQuery.error,
@@ -162,8 +165,8 @@ export function consumeSessionExpiredNotice() {
   const expired = sessionStorage.getItem(SESSION_EXPIRED_FLAG) === "1"
   sessionStorage.removeItem(SESSION_EXPIRED_FLAG)
   if (expired) {
-    toast.info("For your security, please sign in again.", {
-      description: "LUMEN asks you to confirm your Google account every 30 days.",
+    toast.info("უსაფრთხოებისთვის, გთხოვთ, თავიდან შეხვიდეთ.", {
+      description: "LUMEN ყოველ 30 დღეში ერთხელ გთხოვთ Google ანგარიშის დადასტურებას.",
     })
   }
   return expired

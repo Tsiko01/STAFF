@@ -13,6 +13,7 @@ Supabase (Google OAuth, Postgres, Row Level Security, Realtime)
 | Role        | Who                                         | Can                                                                 |
 | ----------- | ------------------------------------------- | ------------------------------------------------------------------- |
 | **pending** | Anyone who just signed up with Google       | Nothing yet: sees a "Waiting for approval" screen                   |
+| **intern**  | New members on a 7-day trial                | Everything staff can, plus a countdown and a page to log clients    |
 | **staff**   | Approved team members                       | About LUMEN, Client Messages, Pricing & Payments, Analytics, Profile |
 | **admin**   | Configured administrators                   | Everything above **plus** the Admin Panel                           |
 
@@ -20,6 +21,11 @@ Supabase (Google OAuth, Postgres, Row Level Security, Realtime)
   prices. An admin approves them in **Admin Panel → Staff & roles**.
   To give every new sign-up instant staff access instead, run once in the SQL Editor:
   `alter table public.profiles alter column role set default 'staff';`
+- **Interns:** when an admin gives someone the intern role, a 7-day countdown starts automatically
+  (set by the database). The intern sees it on every page, gets a reminder once a day while they
+  haven't logged a client, and records clients under **My internship**. When the 7 days are up,
+  **Admin Panel → Interns** offers **Keep in business** (→ staff, only if they brought ≥ 1 client
+  during the 7 days) or **Remove from business** (→ no access).
 - Permissions are enforced **in the database** (RLS policies, column privileges and a trigger), not
   just by hiding buttons. Users can't change their own role, and there is always at least one admin.
 - Only the publishable (anon) key is used in the browser. Never put a `service_role` / secret key in
@@ -37,40 +43,85 @@ Supabase (Google OAuth, Postgres, Row Level Security, Realtime)
 
 ## Setup
 
-### 1. Create the Supabase project and database
+Six steps, about 20–30 minutes, all free. Do them in order.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** and run these files **in order** (paste the contents, then Run):
-   1. `supabase/migrations/20261204000000_lumen_schema.sql`: tables, roles, RLS, triggers
-   2. `supabase/migrations/20261204000100_lumen_sample_content.sql`: sample content for testing (optional)
+### 1. Create a Supabase project (the database)
 
-   Or with the Supabase CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+1. Go to [supabase.com](https://supabase.com) and sign up (GitHub or Google works).
+2. Click **New project**, give it a name (e.g. `lumen`), set a database password (save it
+   somewhere), and pick the region **Frankfurt** (closest to Georgia).
+3. Wait about 2 minutes while it's created.
 
-### 2. Configure the first administrator
+### 2. Create the tables
 
-Edit the email in `supabase/bootstrap-admin.sql` and run it in the SQL Editor. It works before or
-after that person signs in for the first time. Additional admins can then be promoted from the
-Admin Panel.
+In your Supabase project, open **SQL Editor** in the left menu. Run these 3 files **in this
+order**. For each one: open the file, copy everything, paste it into the SQL Editor and click
+**Run**. Each should say **"Success"**.
 
-### 3. Enable Google sign-in
+1. `supabase/migrations/20261204000000_lumen_schema.sql`: tables, roles, security rules
+2. `supabase/migrations/20261204000100_lumen_sample_content.sql`: sample Georgian content (optional but useful)
+3. `supabase/migrations/20261204000200_intern_role.sql`: intern role, 7-day trial and client tracking
 
-1. **Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID** (Web application).
-   - Authorized redirect URI: `https://<your-project-ref>.supabase.co/auth/v1/callback`
-2. **Supabase → Authentication → Sign In / Providers → Google**: enable it and paste the Client ID
-   and Client Secret.
-3. **Supabase → Authentication → URL Configuration**
-   - Site URL: your production URL (e.g. `https://staff.lumen.ge`)
-   - Redirect URLs: add `http://localhost:5173/auth/callback` and `https://<your-domain>/auth/callback`
+Or with the Supabase CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 
-### 4. Run locally
+### 3. Make yourself admin
+
+Open `supabase/bootstrap-admin.sql` and put the Gmail address you'll sign in with in place of the
+one that's there. Copy the file into the SQL Editor and click **Run**. It works before or after
+that person signs in for the first time. More admins can then be added from the Admin Panel.
+
+### 4. Turn on Google sign-in
+
+**a) In Google Cloud** ([console.cloud.google.com](https://console.cloud.google.com)):
+
+1. Create a project.
+2. **APIs & Services → OAuth consent screen**: choose **External**, fill in the app name and your email.
+3. **Credentials → Create credentials → OAuth client ID → Web application**.
+4. Under **Authorized redirect URIs**, add
+   `https://<your-project-id>.supabase.co/auth/v1/callback`
+   (your project ID is in your Supabase project's URL).
+5. Copy the **Client ID** and **Client Secret**.
+
+**b) In Supabase:**
+
+1. **Authentication → Sign In / Providers → Google**: turn it on, paste the Client ID and Client
+   Secret, and save.
+2. **Authentication → URL Configuration**:
+   - Redirect URLs: add `http://localhost:5173/auth/callback`
+   - Once the site is online, also set **Site URL** to its address (e.g. `https://staff.lumen.ge`)
+     and add `https://<your-domain>/auth/callback` to Redirect URLs.
+
+### 5. Connect the site to Supabase
+
+1. In Supabase, open **Project Settings → API** (or the **Connect** button) and copy the
+   **Project URL** and the **publishable / anon key**.
+   ⚠️ Never the `service_role` / secret key: it would be visible to anyone who opens the site.
+2. In this folder, make a copy of `.env.example` named `.env` and fill it in:
+
+   ```
+   VITE_SUPABASE_URL=https://<your-project-id>.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=<paste-the-key-here>
+   ```
+
+### 6. Start the site
 
 ```bash
-cp .env.example .env      # then fill in your project URL and publishable key
 npm install
 npm run dev               # http://localhost:5173
 ```
 
-### 5. Deploy
+If the dev server was already running, stop it and start it again, because it reads `.env` only on
+startup. Open **http://localhost:5173**, click **გაგრძელება Google-ით**, and sign in with the admin
+Gmail from step 3. You should land inside with **ადმინ-პანელი** in the sidebar.
+
+**Testing interns:** have someone else sign in with Google, then in **ადმინ-პანელი →
+თანამშრომლები და როლები** set their role to **სტაჟიორი**. Their 7-day countdown starts right away.
+
+**If something fails:** "Supabase არ არის დაკავშირებული" on the login page means `.env` is missing
+or the dev server wasn't restarted. A Google `redirect_uri_mismatch` error means the redirect URI
+in step 4a doesn't exactly match your Supabase project URL.
+
+### 7. Put it online (Deploy)
 
 `npm run build` outputs a static site in `dist/`. Host it anywhere that serves static files and
 configure an **SPA fallback** (all routes → `index.html`), e.g. a rewrite on Vercel/Netlify/Cloudflare

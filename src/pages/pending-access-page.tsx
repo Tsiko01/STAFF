@@ -24,16 +24,16 @@ export function PendingAccessPage() {
           <div className="mx-auto mb-5 flex size-12 items-center justify-center rounded-2xl bg-lumen-soft text-lumen-strong ring-1 ring-lumen/30">
             <Hourglass className="size-5" />
           </div>
-          <h1 className="font-display text-3xl tracking-tight">Waiting for approval</h1>
+          <h1 className="font-display text-3xl tracking-tight">ელოდება დადასტურებას</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Your account has been created. An administrator needs to approve it before you can
-            open the LUMEN staff platform. This page will update automatically.
+            თქვენი ანგარიში შეიქმნა. LUMEN-ის პლატფორმაზე შესასვლელად ის ადმინისტრატორმა უნდა
+            დაადასტუროს. ეს გვერდი ავტომატურად განახლდება.
           </p>
 
           <div className="mt-6 flex items-center gap-3 rounded-2xl bg-secondary/70 p-3 text-left">
             <UserAvatar profile={profile} className="size-9" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{profile?.full_name || "New member"}</p>
+              <p className="truncate text-sm font-semibold">{profile?.full_name || "ახალი წევრი"}</p>
               <p className="truncate text-xs text-muted-foreground">{profile?.email}</p>
             </div>
           </div>
@@ -41,11 +41,11 @@ export function PendingAccessPage() {
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
             <Button variant="outline" className="flex-1" onClick={() => void refetchProfile()}>
               <RotateCw data-icon="inline-start" />
-              Check again
+              ხელახლა შემოწმება
             </Button>
             <Button variant="ghost" className="flex-1" onClick={() => void signOut()}>
               <LogOut data-icon="inline-start" />
-              Use another account
+              სხვა ანგარიშით შესვლა
             </Button>
           </div>
         </div>

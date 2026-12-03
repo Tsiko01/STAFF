@@ -12,6 +12,7 @@ import { LoginPage } from "@/pages/login-page"
 import { MessagesPage } from "@/pages/messages-page"
 import { NotFoundPage } from "@/pages/not-found-page"
 import { PricingPage } from "@/pages/pricing-page"
+import { InternshipPage } from "@/pages/internship-page"
 import { ProfilePage } from "@/pages/profile-page"
 
 // Admin screens are only downloaded by administrators.
@@ -25,13 +26,19 @@ const AdminPricingPage = lazy(() =>
 const AdminStaffPage = lazy(() =>
   import("@/pages/admin/admin-staff-page").then((m) => ({ default: m.AdminStaffPage }))
 )
+const AdminInternsPage = lazy(() =>
+  import("@/pages/admin/admin-interns-page").then((m) => ({ default: m.AdminInternsPage }))
+)
+const AdminAnalyticsPage = lazy(() =>
+  import("@/pages/admin/admin-analytics-page").then((m) => ({ default: m.AdminAnalyticsPage }))
+)
 const AdminCompanyPage = lazy(() =>
   import("@/pages/admin/admin-company-page").then((m) => ({ default: m.AdminCompanyPage }))
 )
 
 function AdminFallback() {
   return (
-    <div className="space-y-6" aria-label="Loading admin panel">
+    <div className="space-y-6" aria-label="ადმინ-პანელი იტვირთება">
       <Skeleton className="h-24 rounded-2xl" />
       <Skeleton className="h-96 rounded-2xl" />
     </div>
@@ -53,6 +60,7 @@ export function App() {
               <Route path="pricing" element={<PricingPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="internship" element={<InternshipPage />} />
 
               <Route element={<RequireAdmin />}>
                 <Route
@@ -67,7 +75,9 @@ export function App() {
                   <Route path="templates" element={<Suspense fallback={<AdminFallback />}><AdminTemplatesPage /></Suspense>} />
                   <Route path="pricing" element={<Suspense fallback={<AdminFallback />}><AdminPricingPage /></Suspense>} />
                   <Route path="staff" element={<Suspense fallback={<AdminFallback />}><AdminStaffPage /></Suspense>} />
+                  <Route path="interns" element={<Suspense fallback={<AdminFallback />}><AdminInternsPage /></Suspense>} />
                   <Route path="company" element={<Suspense fallback={<AdminFallback />}><AdminCompanyPage /></Suspense>} />
+                  <Route path="analytics" element={<Suspense fallback={<AdminFallback />}><AdminAnalyticsPage /></Suspense>} />
                 </Route>
               </Route>
 

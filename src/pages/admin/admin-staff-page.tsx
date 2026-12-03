@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { Check, Hourglass, Search, ShieldCheck, UserRound, Users } from "lucide-react"
+import { Check, GraduationCap, Hourglass, Search, ShieldCheck, UserRound, Users } from "lucide-react"
 import { toast } from "sonner"
 
 import { AdminCard, ListSkeletonRows } from "@/components/admin/admin-ui"
@@ -31,15 +31,17 @@ import { useAuth } from "@/providers/auth-provider"
 import type { AppRole, Profile } from "@/types/database"
 
 const ROLE_META: Record<AppRole, { label: string; className: string; icon: typeof UserRound }> = {
-  admin: { label: "Admin", className: "border-lumen/50 bg-lumen-soft text-lumen-strong", icon: ShieldCheck },
-  staff: { label: "Staff", className: "", icon: UserRound },
-  pending: { label: "Pending", className: "border-dashed text-muted-foreground", icon: Hourglass },
+  admin: { label: "ადმინი", className: "border-lumen/50 bg-lumen-soft text-lumen-strong", icon: ShieldCheck },
+  staff: { label: "თანამშრომელი", className: "", icon: UserRound },
+  intern: { label: "სტაჟიორი", className: "border-sky-600/30 bg-sky-50 text-sky-800", icon: GraduationCap },
+  pending: { label: "მოლოდინში", className: "border-dashed text-muted-foreground", icon: Hourglass },
 }
 
 const ROLE_OPTIONS: { value: AppRole; label: string; hint: string }[] = [
-  { value: "staff", label: "Staff", hint: "Can use all staff pages" },
-  { value: "admin", label: "Admin", hint: "Full access incl. Admin Panel" },
-  { value: "pending", label: "No access", hint: "Waiting for approval / access removed" },
+  { value: "staff", label: "თანამშრომელი", hint: "ხედავს თანამშრომლების ყველა გვერდს" },
+  { value: "intern", label: "სტაჟიორი", hint: "7-დღიანი გამოსაცდელი ვადა, 1 კლიენტით" },
+  { value: "admin", label: "ადმინი", hint: "სრული წვდომა, ადმინ-პანელის ჩათვლით" },
+  { value: "pending", label: "წვდომის გარეშე", hint: "ელოდება დადასტურებას / წვდომა მოხსნილია" },
 ]
 
 type FilterValue = "all" | AppRole
@@ -60,24 +62,37 @@ function describeChange({ profile, role }: PendingChange) {
   const name = profile.full_name || profile.email
   if (role === "admin")
     return {
-      title: `Make ${name} an administrator?`,
+      title: `${name} — დავნიშნოთ ადმინისტრატორად?`,
       description:
-        "Administrators can edit templates, pricing and company information, and change anyone's role — including yours.",
-      confirm: "Make admin",
+        "ადმინისტრატორებს შეუძლიათ შაბლონების, ფასებისა და კომპანიის ინფორმაციის რედაქტირება და ნებისმიერის როლის შეცვლა — თქვენის ჩათვლით.",
+      confirm: "ადმინად დანიშვნა",
     }
   if (profile.role === "admin")
     return {
-      title: `Remove admin rights from ${name}?`,
+      title: `${name} — მოვხსნათ ადმინის უფლებები?`,
       description:
         role === "staff"
-          ? "They'll keep access to all staff pages but lose access to the Admin Panel."
-          : "They'll lose access to the platform entirely until someone approves them again.",
-      confirm: role === "staff" ? "Change to staff" : "Remove access",
+          ? "თანამშრომლების გვერდებზე წვდომა დარჩება, მაგრამ ადმინ-პანელზე წვდომას დაკარგავს."
+          : "პლატფორმაზე წვდომას სრულად დაკარგავს, სანამ ვინმე ხელახლა არ დაადასტურებს.",
+      confirm: role === "staff" ? "თანამშრომლად შეცვლა" : "წვდომის მოხსნა",
+    }
+  if (role === "intern")
+    return {
+      title: `${name} — დავნიშნოთ სტაჟიორად?`,
+      description:
+        "ავტომატურად დაიწყება 7-დღიანი ათვლა. ამ ვადაში სულ მცირე 1 კლიენტი უნდა მოიყვანოს; ვადის ბოლოს გადაწყვეტილებას „სტაჟიორები“ ჩანართში მიიღებთ.",
+      confirm: "სტაჟიორად დანიშვნა",
+    }
+  if (role === "staff")
+    return {
+      title: `${name} — დავნიშნოთ თანამშრომლად?`,
+      description: "სტაჟირების ათვლა შეწყდება და მიიღებს თანამშრომლის მუდმივ წვდომას.",
+      confirm: "თანამშრომლად დანიშვნა",
     }
   return {
-    title: `Remove ${name}'s access?`,
-    description: "They'll be signed in but won't see any LUMEN content until approved again.",
-    confirm: "Remove access",
+    title: `${name} — მოვხსნათ წვდომა?`,
+    description: "სისტემაში შესული დარჩება, მაგრამ LUMEN-ის კონტენტს ვერ დაინახავს, სანამ ხელახლა არ დადასტურდება.",
+    confirm: "წვდომის მოხსნა",
   }
 }
 
@@ -91,7 +106,7 @@ export function AdminStaffPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const counts = useMemo(() => {
-    const c: Record<AppRole, number> = { admin: 0, staff: 0, pending: 0 }
+    const c: Record<AppRole, number> = { admin: 0, staff: 0, intern: 0, pending: 0 }
     for (const p of profiles.data ?? []) c[p.role] += 1
     return c
   }, [profiles.data])
@@ -112,13 +127,13 @@ export function AdminStaffPage() {
       const name = profile.full_name || profile.email
       toast.success(
         role === "pending"
-          ? `${name} no longer has access`
+          ? `${name}: წვდომა მოხსნილია`
           : profile.role === "pending"
-            ? `${name} can now access LUMEN`
-            : `${name} is now ${role === "admin" ? "an admin" : "staff"}`
+            ? `${name}: წვდომა დადასტურებულია`
+            : `${name} ახლა ${role === "admin" ? "ადმინია" : role === "intern" ? "სტაჟიორია" : "თანამშრომელია"}`
       )
     } catch (err) {
-      toast.error("Couldn't change the role", { description: errorMessage(err) })
+      toast.error("როლის შეცვლა ვერ მოხერხდა", { description: errorMessage(err) })
       throw err
     } finally {
       setBusyId(null)
@@ -127,7 +142,7 @@ export function AdminStaffPage() {
 
   const requestRole = (profile: Profile, role: AppRole) => {
     if (role === profile.role) return
-    // Granting staff access is low risk; anything involving admin or removing access is confirmed.
+    // Approving a sign-up is low risk; anything else (admin, interns, removing access) is confirmed.
     if (role === "staff" && profile.role === "pending") {
       void applyRole(profile, role).catch(() => undefined)
       return
@@ -139,12 +154,13 @@ export function AdminStaffPage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {(
           [
-            ["admin", "Admins"],
-            ["staff", "Staff"],
-            ["pending", "Awaiting approval"],
+            ["admin", "ადმინები"],
+            ["staff", "თანამშრომლები"],
+            ["intern", "სტაჟიორები"],
+            ["pending", "ელოდება დადასტურებას"],
           ] as const
         ).map(([role, label]) => (
           <button
@@ -165,8 +181,8 @@ export function AdminStaffPage() {
       </div>
 
       <AdminCard
-        title="Team members"
-        description="Everyone who has signed in with Google. New sign-ups wait here for approval."
+        title="გუნდის წევრები"
+        description="ყველა, ვინც Google-ით შევიდა. ახლად დარეგისტრირებულები აქ ელოდებიან დადასტურებას."
       >
         <div className="flex flex-col gap-2 border-b px-5 py-3 sm:flex-row sm:px-6">
           <div className="relative flex-1">
@@ -174,20 +190,21 @@ export function AdminStaffPage() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name or email…"
+              placeholder="ძებნა სახელით ან ელფოსტით…"
               className="pl-9"
-              aria-label="Search team members"
+              aria-label="გუნდის წევრების ძებნა"
             />
           </div>
           <Select value={filter} onValueChange={(v) => setFilter(v as FilterValue)}>
-            <SelectTrigger className="w-full sm:w-48" aria-label="Filter by role">
+            <SelectTrigger className="w-full sm:w-48" aria-label="ფილტრი როლის მიხედვით">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All roles</SelectItem>
-              <SelectItem value="admin">Admins</SelectItem>
-              <SelectItem value="staff">Staff</SelectItem>
-              <SelectItem value="pending">Awaiting approval</SelectItem>
+              <SelectItem value="all">ყველა როლი</SelectItem>
+              <SelectItem value="admin">ადმინები</SelectItem>
+              <SelectItem value="staff">თანამშრომლები</SelectItem>
+              <SelectItem value="intern">სტაჟიორები</SelectItem>
+              <SelectItem value="pending">ელოდება დადასტურებას</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -197,19 +214,19 @@ export function AdminStaffPage() {
         ) : profiles.error ? (
           <ErrorState className="m-5 border-0" error={profiles.error} onRetry={() => void profiles.refetch()} />
         ) : !profiles.data.length ? (
-          <EmptyState className="m-5" icon={Users} title="No team members yet" />
+          <EmptyState className="m-5" icon={Users} title="გუნდის წევრები ჯერ არ არის" />
         ) : !visible.length ? (
           <p className="px-6 py-10 text-center text-sm text-muted-foreground">
-            No team members match these filters.
+            ამ ფილტრებს გუნდის წევრი არ შეესაბამება.
           </p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-5 sm:pl-6">Member</TableHead>
-                <TableHead className="hidden md:table-cell">Joined</TableHead>
-                <TableHead className="hidden sm:table-cell">Role</TableHead>
-                <TableHead className="w-48 pr-5 text-right sm:pr-6">Access</TableHead>
+                <TableHead className="pl-5 sm:pl-6">წევრი</TableHead>
+                <TableHead className="hidden md:table-cell">გაწევრიანდა</TableHead>
+                <TableHead className="hidden sm:table-cell">როლი</TableHead>
+                <TableHead className="w-64 pr-5 text-right sm:pr-6">წვდომა</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -223,10 +240,10 @@ export function AdminStaffPage() {
                         <UserAvatar profile={p} className="size-9" />
                         <div className="min-w-0">
                           <p className="flex items-center gap-2 truncate font-medium">
-                            <span className="truncate">{p.full_name || "Unnamed member"}</span>
+                            <span className="truncate">{p.full_name || "უსახელო წევრი"}</span>
                             {isMe ? (
                               <Badge variant="secondary" className="shrink-0">
-                                You
+                                თქვენ
                               </Badge>
                             ) : null}
                           </p>
@@ -245,7 +262,7 @@ export function AdminStaffPage() {
                         {p.role === "pending" ? (
                           <Button size="sm" onClick={() => requestRole(p, "staff")} disabled={busy}>
                             <Check data-icon="inline-start" />
-                            Approve
+                            დადასტურება
                           </Button>
                         ) : null}
                         <Select
@@ -255,9 +272,9 @@ export function AdminStaffPage() {
                         >
                           <SelectTrigger
                             size="sm"
-                            className="w-32"
-                            aria-label={`Role for ${p.full_name || p.email}`}
-                            title={isMe ? "You can't change your own role" : undefined}
+                            className="w-40"
+                            aria-label={`როლი: ${p.full_name || p.email}`}
+                            title={isMe ? "საკუთარი როლის შეცვლა შეუძლებელია" : undefined}
                           >
                             <SelectValue />
                           </SelectTrigger>
@@ -285,8 +302,8 @@ export function AdminStaffPage() {
       </AdminCard>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Roles are enforced by the database, not just this screen. You can't change your own role,
-        and LUMEN always keeps at least one administrator.
+        როლებს მონაცემთა ბაზა იცავს და არა მხოლოდ ეს ეკრანი. საკუთარი როლის შეცვლა შეუძლებელია,
+        ხოლო LUMEN-ს ყოველთვის ჰყავს სულ მცირე ერთი ადმინისტრატორი.
       </p>
 
       <ConfirmDialog
@@ -294,8 +311,8 @@ export function AdminStaffPage() {
         onOpenChange={(open) => !open && setPendingChange(null)}
         title={change?.title ?? ""}
         description={change?.description ?? ""}
-        confirmLabel={change?.confirm ?? "Confirm"}
-        destructive={pendingChange?.role !== "admin"}
+        confirmLabel={change?.confirm ?? "დადასტურება"}
+        destructive={pendingChange?.role === "pending" || pendingChange?.profile.role === "admin"}
         onConfirm={() => pendingChange && applyRole(pendingChange.profile, pendingChange.role)}
       />
     </div>

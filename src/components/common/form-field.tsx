@@ -22,7 +22,7 @@ export function FormField({
     <div className={cn("grid content-start gap-1.5", className)}>
       <Label htmlFor={htmlFor} className="block text-[0.8rem] leading-snug font-semibold">
         {label}
-        {optional ? <span className="ml-1 font-normal text-muted-foreground">(optional)</span> : null}
+        {optional ? <span className="ml-1 font-normal text-muted-foreground">(არასავალდებულო)</span> : null}
       </Label>
       {children}
       {error ? (

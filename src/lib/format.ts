@@ -32,13 +32,16 @@ export function priceParts(amount: number, currency: string) {
   }
 }
 
-export function formatDate(value: string | Date, opts?: Intl.DateTimeFormatOptions) {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    ...opts,
-  }).format(typeof value === "string" ? new Date(value) : value)
+// Spelled out by hand: not every browser ships Georgian locale data for Intl.
+export const KA_MONTHS = ["იან", "თებ", "მარ", "აპრ", "მაი", "ივნ", "ივლ", "აგვ", "სექ", "ოქტ", "ნოე", "დეკ"]
+
+/** e.g. "4 დეკ. 2026", or "4 დეკ. 2026, 09:05" with `withTime`. */
+export function formatDate(value: string | Date, { withTime = false } = {}) {
+  const d = typeof value === "string" ? new Date(value) : value
+  const date = `${d.getDate()} ${KA_MONTHS[d.getMonth()]}. ${d.getFullYear()}`
+  if (!withTime) return date
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${date}, ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 export function initials(name: string | null | undefined, fallback = "L") {
@@ -59,19 +62,28 @@ export function toList(value: string, { commas = false } = {}) {
     .filter(Boolean)
 }
 
-export function errorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
+export function errorMessage(error: unknown, fallback = "რაღაც შეცდომა მოხდა. სცადეთ თავიდან.") {
   if (!error) return fallback
   if (typeof error === "string") return error
   if (typeof error === "object" && "message" in error && typeof error.message === "string") {
     const message = error.message
     if (/row-level security|permission denied/i.test(message)) {
-      return "You don't have permission to do that."
+      return "ამის გაკეთების უფლება არ გაქვთ."
+    }
+    if (/only administrators can change roles/i.test(message)) {
+      return "როლების შეცვლა მხოლოდ ადმინისტრატორებს შეუძლიათ."
+    }
+    if (/profile field cannot be changed/i.test(message)) {
+      return "პროფილის ამ ველის შეცვლა შეუძლებელია."
+    }
+    if (/at least one administrator/i.test(message)) {
+      return "LUMEN-ს სულ მცირე ერთი ადმინისტრატორი უნდა ჰყავდეს."
     }
     if (/duplicate key|already exists/i.test(message)) {
-      return "An item with that name already exists."
+      return "ამ სახელით ჩანაწერი უკვე არსებობს."
     }
     if (/failed to fetch|network/i.test(message)) {
-      return "Can't reach the server. Check your connection and try again."
+      return "სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან."
     }
     return message
   }

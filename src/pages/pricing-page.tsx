@@ -65,7 +65,7 @@ function PricingCard({ pkg }: { pkg: PricingPackage }) {
     >
       {pkg.is_featured ? (
         <Badge className="absolute -top-2.5 left-6 rounded-full bg-primary px-2.5 text-[0.68rem] font-semibold tracking-wide text-lumen uppercase">
-          Most popular
+          ყველაზე პოპულარული
         </Badge>
       ) : null}
 
@@ -84,12 +84,12 @@ function PricingCard({ pkg }: { pkg: PricingPackage }) {
       {pkg.page_count || pkg.languages.length ? (
         <div className="mt-5 grid gap-3 rounded-xl bg-secondary/60 p-4">
           {pkg.page_count ? (
-            <DetailRow icon={FileText} label="Pages">
+            <DetailRow icon={FileText} label="გვერდები">
               {pkg.page_count}
             </DetailRow>
           ) : null}
           {pkg.languages.length ? (
-            <DetailRow icon={Languages} label="Languages">
+            <DetailRow icon={Languages} label="ენები">
               {pkg.languages.join(", ")}
             </DetailRow>
           ) : null}
@@ -99,7 +99,7 @@ function PricingCard({ pkg }: { pkg: PricingPackage }) {
       {pkg.features.length ? (
         <div className="mt-5">
           <p className="mb-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Included
+            შედის
           </p>
           <ul className="space-y-2">
             {pkg.features.map((feature, i) => (
@@ -115,7 +115,7 @@ function PricingCard({ pkg }: { pkg: PricingPackage }) {
       {pkg.additional_services.length ? (
         <div className="mt-5">
           <p className="mb-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Additional services
+            დამატებითი სერვისები
           </p>
           <ul className="space-y-2">
             {pkg.additional_services.map((service, i) => (
@@ -132,7 +132,7 @@ function PricingCard({ pkg }: { pkg: PricingPackage }) {
         <div className="mt-auto space-y-3 pt-6">
           <div className="space-y-3 border-t pt-5">
             {pkg.payment_conditions ? (
-              <DetailRow icon={CreditCard} label="Payment conditions">
+              <DetailRow icon={CreditCard} label="გადახდის პირობები">
                 <span className="whitespace-pre-line">{pkg.payment_conditions}</span>
               </DetailRow>
             ) : null}
@@ -151,7 +151,7 @@ function PricingCard({ pkg }: { pkg: PricingPackage }) {
 function ComparisonTable({ packages }: { packages: PricingPackage[] }) {
   const rows: { label: string; render: (p: PricingPackage) => React.ReactNode }[] = [
     {
-      label: "Price",
+      label: "ფასი",
       render: (p) => (
         <span className="font-semibold tabular-nums">
           {formatPrice(p.price, p.currency)}
@@ -161,10 +161,10 @@ function ComparisonTable({ packages }: { packages: PricingPackage[] }) {
         </span>
       ),
     },
-    { label: "Pages", render: (p) => p.page_count || "—" },
-    { label: "Languages", render: (p) => p.languages.join(", ") || "—" },
+    { label: "გვერდები", render: (p) => p.page_count || "—" },
+    { label: "ენები", render: (p) => p.languages.join(", ") || "—" },
     {
-      label: "Included",
+      label: "შედის",
       render: (p) =>
         p.features.length ? (
           <ul className="space-y-1">
@@ -179,9 +179,9 @@ function ComparisonTable({ packages }: { packages: PricingPackage[] }) {
           "—"
         ),
     },
-    { label: "Additional services", render: (p) => p.additional_services.join(", ") || "—" },
-    { label: "Payment conditions", render: (p) => p.payment_conditions || "—" },
-    { label: "Notes", render: (p) => p.additional_notes || "—" },
+    { label: "დამატებითი სერვისები", render: (p) => p.additional_services.join(", ") || "—" },
+    { label: "გადახდის პირობები", render: (p) => p.payment_conditions || "—" },
+    { label: "შენიშვნები", render: (p) => p.additional_notes || "—" },
   ]
 
   return (
@@ -189,13 +189,13 @@ function ComparisonTable({ packages }: { packages: PricingPackage[] }) {
       <Table>
         <TableHeader>
           <TableRow className="bg-secondary/60 hover:bg-secondary/60">
-            <TableHead className="w-44 min-w-36 pl-5">Package</TableHead>
+            <TableHead className="w-44 min-w-36 pl-5">პაკეტი</TableHead>
             {packages.map((p) => (
               <TableHead key={p.id} className="min-w-52 font-semibold text-foreground">
                 {p.name}
                 {p.is_featured ? (
                   <Badge variant="outline" className="ml-2 border-lumen/50 text-lumen-strong">
-                    Popular
+                    პოპულარული
                   </Badge>
                 ) : null}
               </TableHead>
@@ -235,8 +235,8 @@ function PaymentOptionsSection({
   return (
     <section className="space-y-5">
       <SectionHeading
-        title="Payment options & principles"
-        description="How clients pay LUMEN, and the rules we always follow."
+        title="გადახდის ვარიანტები და პრინციპები"
+        description="როგორ უხდიან კლიენტები LUMEN-ს და რა წესებს ვიცავთ ყოველთვის."
       />
       {isPending ? (
         <div className="grid gap-4 md:grid-cols-3">
@@ -249,8 +249,8 @@ function PaymentOptionsSection({
       ) : !options?.length ? (
         <EmptyState
           icon={CreditCard}
-          title="Payment information hasn't been added yet"
-          description="An administrator can add payment options and principles from the Admin Panel."
+          title="გადახდის ინფორმაცია ჯერ არ დამატებულა"
+          description="ადმინისტრატორს შეუძლია გადახდის ვარიანტებისა და პრინციპების დამატება ადმინ-პანელიდან."
         />
       ) : (
         <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -281,14 +281,14 @@ export function PricingPage() {
   return (
     <div className="space-y-14">
       <PageHeader
-        eyebrow="Pricing"
-        title="Pricing & Payments"
-        description="Current LUMEN packages and payment conditions. Always quote clients from this page — it's kept up to date by the team."
+        eyebrow="ფასები"
+        title="ფასები და გადახდები"
+        description="LUMEN-ის მიმდინარე პაკეტები და გადახდის პირობები. კლიენტს ფასი ყოველთვის ამ გვერდის მიხედვით უთხარით — გუნდი მას მუდმივად ანახლებს."
         actions={
           isAdmin ? (
             <Button asChild variant="outline">
               <Link to="/admin/pricing">
-                Manage pricing
+                ფასების მართვა
                 <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>
@@ -308,23 +308,23 @@ export function PricingPage() {
         ) : packages.data.length === 0 ? (
           <EmptyState
             icon={Package}
-            title="No pricing packages yet"
-            description="Packages will appear here once an administrator adds them."
+            title="ფასების პაკეტები ჯერ არ არის"
+            description="პაკეტები აქ გამოჩნდება, როგორც კი ადმინისტრატორი დაამატებს."
           />
         ) : (
           <Tabs defaultValue="cards" className="gap-5">
             <SectionHeading
-              title="Website packages"
-              description={`${packages.data.length} package${packages.data.length === 1 ? "" : "s"} available`}
+              title="ვებსაიტის პაკეტები"
+              description={`ხელმისაწვდომია ${packages.data.length} პაკეტი`}
               actions={
                 <TabsList className="rounded-xl">
                   <TabsTrigger value="cards" className="rounded-lg px-3">
                     <LayoutGrid />
-                    Cards
+                    ბარათები
                   </TabsTrigger>
                   <TabsTrigger value="compare" className="rounded-lg px-3">
                     <Rows3 />
-                    Compare
+                    შედარება
                   </TabsTrigger>
                 </TabsList>
               }

@@ -34,6 +34,10 @@ export function useRealtimeSync(userId: string | undefined) {
       })
     }
 
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "intern_clients" }, () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.intern_clients })
+    })
+
     channel.on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, (payload) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.profiles })
       const changedId =
