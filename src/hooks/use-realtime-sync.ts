@@ -1,0 +1,52 @@
+import { useEffect } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+
+import { queryKeys, type ContentTable } from "@/lib/data"
+import { supabase } from "@/lib/supabase"
+
+const CONTENT_TABLES: ContentTable[] = [
+  "message_categories",
+  "message_templates",
+  "pricing_packages",
+  "payment_options",
+  "company_information",
+]
+
+/**
+ * Refreshes cached data as soon as anyone changes it in Supabase, so admin edits
+ * appear on staff pages without a reload. Realtime applies the same RLS policies
+ * as normal queries, so nobody receives rows they cannot read.
+ */
+export function useRealtimeSync(userId: string | undefined) {
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (!userId) return
+
+    const channel = supabase.channel(`lumen-sync-${userId}`)
+
+    for (const table of CONTENT_TABLES) {
+      channel.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+        void queryClient.invalidateQueries({ queryKey: queryKeys[table] })
+        if (table === "message_categories") {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.message_templates })
+        }
+      })
+    }
+
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, (payload) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.profiles })
+      const changedId =
+        (payload.new as { id?: string } | null)?.id ?? (payload.old as { id?: string } | null)?.id
+      if (changedId === userId) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.profile(userId) })
+      }
+    })
+
+    channel.subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [queryClient, userId])
+}

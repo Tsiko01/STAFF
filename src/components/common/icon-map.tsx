@@ -1,0 +1,50 @@
+import {
+  Award,
+  Compass,
+  Gem,
+  Globe,
+  Handshake,
+  Heart,
+  Languages,
+  LayoutTemplate,
+  Lightbulb,
+  Palette,
+  QrCode,
+  Rocket,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Target,
+  TrendingUp,
+  Users,
+  UtensilsCrossed,
+  Zap,
+  type LucideIcon,
+} from "lucide-react"
+
+export const COMPANY_ICONS: Record<string, LucideIcon> = {
+  sparkles: Sparkles,
+  globe: Globe,
+  "qr-code": QrCode,
+  gem: Gem,
+  handshake: Handshake,
+  "trending-up": TrendingUp,
+  target: Target,
+  heart: Heart,
+  "shield-check": ShieldCheck,
+  rocket: Rocket,
+  users: Users,
+  lightbulb: Lightbulb,
+  layout: LayoutTemplate,
+  languages: Languages,
+  utensils: UtensilsCrossed,
+  zap: Zap,
+  award: Award,
+  compass: Compass,
+  smartphone: Smartphone,
+  palette: Palette,
+}
+
+export function iconFor(name: string | null | undefined, fallback: LucideIcon = Sparkles) {
+  return (name && COMPANY_ICONS[name]) || fallback
+}
