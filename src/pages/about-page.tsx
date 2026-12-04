@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCompanyInfo } from "@/lib/data"
 import { firstName } from "@/lib/format"
-import { tr, useT } from "@/lib/i18n"
+import { tr, useLang, useT } from "@/lib/i18n"
+import { localizeCompanyInfo } from "@/lib/localize"
 import { useAuth } from "@/providers/auth-provider"
 import type { CompanyInfo } from "@/types/database"
 
@@ -221,6 +222,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
 export function AboutPage() {
   const { isAdmin } = useAuth()
   const { data, isPending, error, refetch } = useCompanyInfo()
+  const lang = useLang()
   const t = useT()
 
   return (
@@ -251,7 +253,7 @@ export function AboutPage() {
           }
         />
       ) : (
-        <CompanyContent items={data} />
+        <CompanyContent items={data.map((item) => localizeCompanyInfo(item, lang))} />
       )}
     </div>
   )

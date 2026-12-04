@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from "lucide-react"
+import { Languages, Pencil, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -82,6 +82,26 @@ export function ListSkeletonRows({ rows = 4 }: { rows?: number }) {
         </div>
       ))}
     </div>
+  )
+}
+
+/** Groups the English fields of an editor form; empty fields fall back to the Georgian text. */
+export function EnglishFields({ children }: { children: React.ReactNode }) {
+  const t = useT()
+  return (
+    <fieldset className="grid gap-4 rounded-xl border border-dashed border-sky-600/30 bg-sky-50/40 p-4">
+      <legend className="flex items-center gap-1.5 px-1.5 text-sm font-semibold">
+        <Languages className="size-4 text-sky-700" />
+        {t("ინგლისური ვერსია", "English version")}
+      </legend>
+      <p className="-mt-2 text-xs text-muted-foreground">
+        {t(
+          "ჩანს, როცა საიტი ინგლისურ ენაზეა. ცარიელი ველის ნაცვლად ქართული ტექსტი გამოჩნდება.",
+          "Shown when the site is in English. Empty fields show the Georgian text instead."
+        )}
+      </p>
+      {children}
+    </fieldset>
   )
 }
 

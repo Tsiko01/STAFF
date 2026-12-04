@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCategories, useTemplates } from "@/lib/data"
-import { useT } from "@/lib/i18n"
+import { useLang, useT } from "@/lib/i18n"
+import { localizeCategory, localizeTemplate } from "@/lib/localize"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/providers/auth-provider"
 import type { MessageTemplate } from "@/types/database"
@@ -100,27 +101,36 @@ export function MessagesPage() {
   const { isAdmin } = useAuth()
   const categories = useCategories()
   const templates = useTemplates()
+  const lang = useLang()
+  const categoryList = useMemo(
+    () => (categories.data ?? []).map((c) => localizeCategory(c, lang)),
+    [categories.data, lang]
+  )
+  const templateList = useMemo(
+    () => (templates.data ?? []).map((tpl) => localizeTemplate(tpl, lang)),
+    [templates.data, lang]
+  )
   const [activeCategory, setActiveCategory] = useState(ALL)
   const [query, setQuery] = useState("")
   const t = useT()
 
   const categoryNames = useMemo(
-    () => new Map((categories.data ?? []).map((c) => [c.id, c.name])),
-    [categories.data]
+    () => new Map(categoryList.map((c) => [c.id, c.name])),
+    [categoryList]
   )
 
   const counts = useMemo(() => {
     const map = new Map<string, number>()
-    for (const tpl of templates.data ?? []) {
+    for (const tpl of templateList) {
       const key = tpl.category_id && categoryNames.has(tpl.category_id) ? tpl.category_id : UNCATEGORIZED
       map.set(key, (map.get(key) ?? 0) + 1)
     }
     return map
-  }, [templates.data, categoryNames])
+  }, [templateList, categoryNames])
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (templates.data ?? []).filter((tpl) => {
+    return templateList.filter((tpl) => {
       const key = tpl.category_id && categoryNames.has(tpl.category_id) ? tpl.category_id : UNCATEGORIZED
       if (activeCategory !== ALL && key !== activeCategory) return false
       if (!q) return true
@@ -129,11 +139,11 @@ export function MessagesPage() {
         .toLowerCase()
         .includes(q)
     })
-  }, [templates.data, activeCategory, query, categoryNames])
+  }, [templateList, activeCategory, query, categoryNames])
 
   const isPending = categories.isPending || templates.isPending
   const error = categories.error ?? templates.error
-  const total = templates.data?.length ?? 0
+  const total = templateList.length
   const hasUncategorized = (counts.get(UNCATEGORIZED) ?? 0) > 0
 
   return (
@@ -207,7 +217,7 @@ export function MessagesPage() {
                   <TabsTrigger value={ALL} className="h-8 flex-none rounded-lg px-3">
                     {t("ყველა", "All")} <span className="text-muted-foreground tabular-nums">{total}</span>
                   </TabsTrigger>
-                  {(categories.data ?? []).map((category) => (
+                  {categoryList.map((category) => (
                     <TabsTrigger key={category.id} value={category.id} className="h-8 flex-none rounded-lg px-3">
                       {category.name}
                       <span className="text-muted-foreground tabular-nums">

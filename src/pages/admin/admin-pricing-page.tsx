@@ -2,7 +2,7 @@ import { useState } from "react"
 import { CreditCard, Loader2, Package, PackagePlus, Plus, Star } from "lucide-react"
 import { toast } from "sonner"
 
-import { AdminCard, ListSkeletonRows, RowActions, type EditorState } from "@/components/admin/admin-ui"
+import { AdminCard, EnglishFields, ListSkeletonRows, RowActions, type EditorState } from "@/components/admin/admin-ui"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { FormField } from "@/components/common/form-field"
 import { EmptyState, ErrorState } from "@/components/common/states"
@@ -38,7 +38,8 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useDeleteRow, usePackages, usePaymentOptions, useSaveRow } from "@/lib/data"
 import { errorMessage, formatPrice, toList } from "@/lib/format"
-import { useT } from "@/lib/i18n"
+import { useLang, useT } from "@/lib/i18n"
+import { localizePackage, localizePaymentOption } from "@/lib/localize"
 import type { PaymentOption, PricingPackage } from "@/types/database"
 
 const CURRENCIES = ["GEL", "USD", "EUR"]
@@ -59,6 +60,15 @@ type PackageForm = {
   additionalServices: string
   paymentConditions: string
   additionalNotes: string
+  nameEn: string
+  descriptionEn: string
+  priceLabelEn: string
+  pageCountEn: string
+  languagesEn: string
+  featuresEn: string
+  additionalServicesEn: string
+  paymentConditionsEn: string
+  additionalNotesEn: string
   isFeatured: boolean
   sortOrder: string
 }
@@ -75,6 +85,15 @@ const emptyPackage: PackageForm = {
   additionalServices: "",
   paymentConditions: "",
   additionalNotes: "",
+  nameEn: "",
+  descriptionEn: "",
+  priceLabelEn: "one-time",
+  pageCountEn: "",
+  languagesEn: "",
+  featuresEn: "",
+  additionalServicesEn: "",
+  paymentConditionsEn: "",
+  additionalNotesEn: "",
   isFeatured: false,
   sortOrder: "0",
 }
@@ -114,6 +133,15 @@ function PackageSheet({
               additionalServices: item.additional_services.join("\n"),
               paymentConditions: item.payment_conditions,
               additionalNotes: item.additional_notes,
+              nameEn: item.name_en ?? "",
+              descriptionEn: item.description_en ?? "",
+              priceLabelEn: item.price_label_en ?? "",
+              pageCountEn: item.page_count_en ?? "",
+              languagesEn: (item.languages_en ?? []).join(", "),
+              featuresEn: (item.features_en ?? []).join("\n"),
+              additionalServicesEn: (item.additional_services_en ?? []).join("\n"),
+              paymentConditionsEn: item.payment_conditions_en ?? "",
+              additionalNotesEn: item.additional_notes_en ?? "",
               isFeatured: item.is_featured,
               sortOrder: String(item.sort_order),
             }
@@ -137,6 +165,11 @@ function PackageSheet({
       next.paymentConditions = t("გამოიყენეთ მაქსიმუმ 2 000 სიმბოლო.", "Use at most 2,000 characters.")
     if (form.additionalNotes.length > 2000)
       next.additionalNotes = t("გამოიყენეთ მაქსიმუმ 2 000 სიმბოლო.", "Use at most 2,000 characters.")
+    if (form.descriptionEn.length > 600) next.descriptionEn = t("გამოიყენეთ მაქსიმუმ 600 სიმბოლო.", "Use at most 600 characters.")
+    if (form.paymentConditionsEn.length > 2000)
+      next.paymentConditionsEn = t("გამოიყენეთ მაქსიმუმ 2 000 სიმბოლო.", "Use at most 2,000 characters.")
+    if (form.additionalNotesEn.length > 2000)
+      next.additionalNotesEn = t("გამოიყენეთ მაქსიმუმ 2 000 სიმბოლო.", "Use at most 2,000 characters.")
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -155,6 +188,15 @@ function PackageSheet({
           additional_services: toList(form.additionalServices),
           payment_conditions: form.paymentConditions.trim(),
           additional_notes: form.additionalNotes.trim(),
+          name_en: form.nameEn.trim(),
+          description_en: form.descriptionEn.trim(),
+          price_label_en: form.priceLabelEn.trim(),
+          page_count_en: form.pageCountEn.trim(),
+          languages_en: toList(form.languagesEn, { commas: true }),
+          features_en: toList(form.featuresEn),
+          additional_services_en: toList(form.additionalServicesEn),
+          payment_conditions_en: form.paymentConditionsEn.trim(),
+          additional_notes_en: form.additionalNotesEn.trim(),
           is_featured: form.isFeatured,
           sort_order: Number.parseInt(form.sortOrder, 10) || 0,
         },
@@ -341,6 +383,75 @@ function PackageSheet({
                 />
               </FormField>
 
+            </div>
+
+            <Separator />
+
+            <EnglishFields>
+              <FormField label={t("პაკეტის სახელი ინგლისურად", "Package name in English")} htmlFor="pkg-name-en" optional>
+                <Input id="pkg-name-en" lang="en" value={form.nameEn} onChange={(e) => set("nameEn", e.target.value)} placeholder="e.g. Business" maxLength={120} />
+              </FormField>
+              <FormField
+                label={t("მოკლე აღწერა ინგლისურად", "Short description in English")}
+                htmlFor="pkg-description-en"
+                optional
+                error={errors.descriptionEn}
+              >
+                <Input id="pkg-description-en" lang="en" value={form.descriptionEn} onChange={(e) => set("descriptionEn", e.target.value)} maxLength={600} />
+              </FormField>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label={t("წარწერა ფასთან ინგლისურად", "Price label in English")} htmlFor="pkg-label-en" optional>
+                  <Input id="pkg-label-en" lang="en" value={form.priceLabelEn} onChange={(e) => set("priceLabelEn", e.target.value)} placeholder="one-time, per month…" maxLength={60} />
+                </FormField>
+                <FormField label={t("გვერდები ინგლისურად", "Pages in English")} htmlFor="pkg-pages-en" optional>
+                  <Input id="pkg-pages-en" lang="en" value={form.pageCountEn} onChange={(e) => set("pageCountEn", e.target.value)} placeholder="e.g. Up to 10 pages" maxLength={60} />
+                </FormField>
+              </div>
+              <FormField
+                label={t("ენები ინგლისურად", "Languages in English")}
+                htmlFor="pkg-languages-en"
+                optional
+                hint={t("გამოყავით მძიმით.", "Separate with commas.")}
+              >
+                <Input id="pkg-languages-en" lang="en" value={form.languagesEn} onChange={(e) => set("languagesEn", e.target.value)} placeholder="Georgian, English" />
+              </FormField>
+              <FormField
+                label={t("რა შედის პაკეტში — ინგლისურად", "What's included — in English")}
+                htmlFor="pkg-features-en"
+                optional
+                hint={t("თითო პუნქტი ცალკე ხაზზე.", "One item per line.")}
+              >
+                <Textarea id="pkg-features-en" lang="en" value={form.featuresEn} onChange={(e) => set("featuresEn", e.target.value)} placeholder={"Custom design\nMobile-friendly layout"} className="min-h-28" />
+              </FormField>
+              <FormField
+                label={t("დამატებითი სერვისები ინგლისურად", "Additional services in English")}
+                htmlFor="pkg-services-en"
+                optional
+                hint={t("თითო სერვისი ცალკე ხაზზე.", "One service per line.")}
+              >
+                <Textarea id="pkg-services-en" lang="en" value={form.additionalServicesEn} onChange={(e) => set("additionalServicesEn", e.target.value)} className="min-h-20" />
+              </FormField>
+              <FormField
+                label={t("გადახდის პირობები ინგლისურად", "Payment terms in English")}
+                htmlFor="pkg-payment-en"
+                optional
+                error={errors.paymentConditionsEn}
+              >
+                <Textarea id="pkg-payment-en" lang="en" value={form.paymentConditionsEn} onChange={(e) => set("paymentConditionsEn", e.target.value)} placeholder="e.g. 50% upfront, 50% at launch." className="min-h-16" />
+              </FormField>
+              <FormField
+                label={t("დამატებითი შენიშვნები ინგლისურად", "Additional notes in English")}
+                htmlFor="pkg-notes-en"
+                optional
+                error={errors.additionalNotesEn}
+              >
+                <Textarea id="pkg-notes-en" lang="en" value={form.additionalNotesEn} onChange={(e) => set("additionalNotesEn", e.target.value)} className="min-h-16" />
+              </FormField>
+            </EnglishFields>
+
+            <Separator />
+
+            <div className="grid gap-5">
               <div className="flex items-center justify-between gap-4 rounded-xl border p-4">
                 <div>
                   <Label htmlFor="pkg-featured" className="font-semibold">
@@ -407,6 +518,8 @@ function PaymentOptionDialog({
   const item = state.open ? state.item : null
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
+  const [titleEn, setTitleEn] = useState("")
+  const [descriptionEn, setDescriptionEn] = useState("")
   const [sortOrder, setSortOrder] = useState("0")
   const [error, setError] = useState<string>()
 
@@ -417,6 +530,8 @@ function PaymentOptionDialog({
     if (state.open) {
       setTitle(item?.title ?? "")
       setDescription(item?.description ?? "")
+      setTitleEn(item?.title_en ?? "")
+      setDescriptionEn(item?.description_en ?? "")
       setSortOrder(String(item?.sort_order ?? nextSortOrder))
       setError(undefined)
     }
@@ -427,12 +542,16 @@ function PaymentOptionDialog({
     if (!title.trim()) return setError(t("დაამატეთ სათაური.", "Add a title."))
     if (description.length > 2000)
       return setError(t("აღწერა არ უნდა აღემატებოდეს 2 000 სიმბოლოს.", "The description can't be longer than 2,000 characters."))
+    if (descriptionEn.length > 2000)
+      return setError(t("ინგლისური აღწერა არ უნდა აღემატებოდეს 2 000 სიმბოლოს.", "The English description can't be longer than 2,000 characters."))
     try {
       await save.mutateAsync({
         id: item?.id,
         values: {
           title: title.trim(),
           description: description.trim(),
+          title_en: titleEn.trim(),
+          description_en: descriptionEn.trim(),
           sort_order: Number.parseInt(sortOrder, 10) || 0,
         },
       })
@@ -483,6 +602,14 @@ function PaymentOptionDialog({
               className="min-h-28"
             />
           </FormField>
+          <EnglishFields>
+            <FormField label={t("სათაური ინგლისურად", "Title in English")} htmlFor="po-title-en" optional>
+              <Input id="po-title-en" lang="en" value={titleEn} onChange={(e) => setTitleEn(e.target.value)} placeholder="e.g. Payment in stages" maxLength={120} />
+            </FormField>
+            <FormField label={t("აღწერა ინგლისურად", "Description in English")} htmlFor="po-description-en" optional>
+              <Textarea id="po-description-en" lang="en" value={descriptionEn} onChange={(e) => setDescriptionEn(e.target.value)} className="min-h-24" />
+            </FormField>
+          </EnglishFields>
           <FormField
                 label={t("რიგითობა", "Order")}
                 htmlFor="po-order"
@@ -531,6 +658,7 @@ export function AdminPricingPage() {
   const [packageToDelete, setPackageToDelete] = useState<PricingPackage | null>(null)
   const [optionToDelete, setOptionToDelete] = useState<PaymentOption | null>(null)
   const t = useT()
+  const lang = useLang()
 
   const confirmDeletePackage = async () => {
     if (!packageToDelete) return
@@ -582,7 +710,7 @@ export function AdminPricingPage() {
           />
         ) : (
           <ul className="divide-y">
-            {packages.data.map((pkg) => (
+            {packages.data.map((raw) => ({ raw, pkg: localizePackage(raw, lang) })).map(({ raw, pkg }) => (
               <li key={pkg.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -618,7 +746,7 @@ export function AdminPricingPage() {
                   </p>
                   <RowActions
                     label={pkg.name}
-                    onEdit={() => setPackageEditor({ open: true, item: pkg })}
+                    onEdit={() => setPackageEditor({ open: true, item: raw })}
                     onDelete={() => setPackageToDelete(pkg)}
                   />
                 </div>
@@ -658,7 +786,7 @@ export function AdminPricingPage() {
           />
         ) : (
           <ul className="divide-y">
-            {paymentOptions.data.map((option, index) => (
+            {paymentOptions.data.map((raw, index) => ({ raw, option: localizePaymentOption(raw, lang), index })).map(({ raw, option, index }) => (
               <li key={option.id} className="flex items-start gap-4 px-5 py-4 sm:px-6">
                 <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold tabular-nums">
                   {index + 1}
@@ -671,7 +799,7 @@ export function AdminPricingPage() {
                 </div>
                 <RowActions
                   label={option.title}
-                  onEdit={() => setOptionEditor({ open: true, item: option })}
+                  onEdit={() => setOptionEditor({ open: true, item: raw })}
                   onDelete={() => setOptionToDelete(option)}
                 />
               </li>

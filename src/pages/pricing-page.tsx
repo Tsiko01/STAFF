@@ -18,7 +18,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { usePackages, usePaymentOptions } from "@/lib/data"
 import { formatPrice, priceParts } from "@/lib/format"
-import { useT } from "@/lib/i18n"
+import { useLang, useT } from "@/lib/i18n"
+import { localizePackage, localizePaymentOption } from "@/lib/localize"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/providers/auth-provider"
 import type { PaymentOption, PricingPackage } from "@/types/database"
@@ -288,6 +289,8 @@ export function PricingPage() {
   const packages = usePackages()
   const paymentOptions = usePaymentOptions()
   const t = useT()
+  const lang = useLang()
+  const packageList = (packages.data ?? []).map((pkg) => localizePackage(pkg, lang))
 
   return (
     <div className="space-y-14">
@@ -351,20 +354,20 @@ export function PricingPage() {
             />
             <TabsContent value="cards">
               <div className="grid gap-5 pt-2 md:grid-cols-2 xl:grid-cols-3">
-                {packages.data.map((pkg) => (
+                {packageList.map((pkg) => (
                   <PricingCard key={pkg.id} pkg={pkg} />
                 ))}
               </div>
             </TabsContent>
             <TabsContent value="compare">
-              <ComparisonTable packages={packages.data} />
+              <ComparisonTable packages={packageList} />
             </TabsContent>
           </Tabs>
         )}
       </section>
 
       <PaymentOptionsSection
-        options={paymentOptions.data}
+        options={paymentOptions.data?.map((option) => localizePaymentOption(option, lang))}
         isPending={paymentOptions.isPending}
         error={paymentOptions.error}
         onRetry={() => void paymentOptions.refetch()}

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 import { FolderPlus, Loader2, MessageSquarePlus, MessagesSquare, Search, Tags } from "lucide-react"
 import { toast } from "sonner"
 
-import { AdminCard, ListSkeletonRows, RowActions, type EditorState } from "@/components/admin/admin-ui"
+import { AdminCard, EnglishFields, ListSkeletonRows, RowActions, type EditorState } from "@/components/admin/admin-ui"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { FormField } from "@/components/common/form-field"
 import { EmptyState, ErrorState } from "@/components/common/states"
@@ -35,7 +35,8 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { useCategories, useDeleteRow, useSaveRow, useTemplates } from "@/lib/data"
 import { errorMessage, formatDate } from "@/lib/format"
-import { useT } from "@/lib/i18n"
+import { useLang, useT } from "@/lib/i18n"
+import { localizeCategory, localizeTemplate } from "@/lib/localize"
 import type { MessageCategory, MessageTemplate } from "@/types/database"
 
 const NO_CATEGORY = "none"
@@ -58,6 +59,7 @@ function CategoryDialog({
   const t = useT()
   const item = state.open ? state.item : null
   const [name, setName] = useState("")
+  const [nameEn, setNameEn] = useState("")
   const [sortOrder, setSortOrder] = useState("0")
   const [error, setError] = useState<string>()
 
@@ -67,6 +69,7 @@ function CategoryDialog({
     setWasOpen(state.open)
     if (state.open) {
       setName(item?.name ?? "")
+      setNameEn(item?.name_en ?? "")
       setSortOrder(String(item?.sort_order ?? nextSortOrder))
       setError(undefined)
     }
@@ -80,7 +83,7 @@ function CategoryDialog({
     try {
       await save.mutateAsync({
         id: item?.id,
-        values: { name: trimmed, sort_order: Number.parseInt(sortOrder, 10) || 0 },
+        values: { name: trimmed, name_en: nameEn.trim(), sort_order: Number.parseInt(sortOrder, 10) || 0 },
       })
       toast.success(item ? t("კატეგორია განახლდა", "Category updated") : t("კატეგორია შეიქმნა", "Category created"))
       onClose()
@@ -113,6 +116,18 @@ function CategoryDialog({
               aria-invalid={Boolean(error)}
             />
           </FormField>
+          <EnglishFields>
+            <FormField label={t("სახელი ინგლისურად", "Name in English")} htmlFor="category-name-en" optional>
+              <Input
+                id="category-name-en"
+                lang="en"
+                value={nameEn}
+                onChange={(e) => setNameEn(e.target.value)}
+                placeholder="e.g. Follow-up messages"
+                maxLength={80}
+              />
+            </FormField>
+          </EnglishFields>
           <FormField
             label={t("რიგითობა", "Order")}
             htmlFor="category-order"
@@ -151,6 +166,9 @@ type TemplateForm = {
   categoryId: string
   description: string
   content: string
+  titleEn: string
+  descriptionEn: string
+  contentEn: string
   sortOrder: string
 }
 
@@ -164,6 +182,7 @@ function TemplateDialog({
   categories: MessageCategory[]
 }) {
   const save = useSaveRow("message_templates")
+  const lang = useLang()
   const t = useT()
   const item = state.open ? state.item : null
   const [form, setForm] = useState<TemplateForm>({
@@ -171,6 +190,9 @@ function TemplateDialog({
     categoryId: NO_CATEGORY,
     description: "",
     content: "",
+    titleEn: "",
+    descriptionEn: "",
+    contentEn: "",
     sortOrder: "0",
   })
   const [errors, setErrors] = useState<Partial<Record<keyof TemplateForm, string>>>({})
@@ -185,6 +207,9 @@ function TemplateDialog({
         categoryId: item?.category_id ?? categories[0]?.id ?? NO_CATEGORY,
         description: item?.description ?? "",
         content: item?.content ?? "",
+        titleEn: item?.title_en ?? "",
+        descriptionEn: item?.description_en ?? "",
+        contentEn: item?.content_en ?? "",
         sortOrder: String(item?.sort_order ?? 0),
       })
       setErrors({})
@@ -203,6 +228,8 @@ function TemplateDialog({
     if (!form.content.trim())
       next.content = t("დაწერეთ შეტყობინება, რომელსაც თანამშრომლები დააკოპირებენ.", "Write the message staff will copy.")
     else if (form.content.length > 10000) next.content = t("გამოიყენეთ მაქსიმუმ 10 000 სიმბოლო.", "Use at most 10,000 characters.")
+    if (form.descriptionEn.length > 500) next.descriptionEn = t("გამოიყენეთ მაქსიმუმ 500 სიმბოლო.", "Use at most 500 characters.")
+    if (form.contentEn.length > 10000) next.contentEn = t("გამოიყენეთ მაქსიმუმ 10 000 სიმბოლო.", "Use at most 10,000 characters.")
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -214,6 +241,9 @@ function TemplateDialog({
           category_id: form.categoryId === NO_CATEGORY ? null : form.categoryId,
           description: form.description.trim(),
           content: form.content.replace(/\s+$/, ""),
+          title_en: form.titleEn.trim(),
+          description_en: form.descriptionEn.trim(),
+          content_en: form.contentEn.replace(/\s+$/, ""),
           sort_order: Number.parseInt(form.sortOrder, 10) || 0,
         },
       })
@@ -262,7 +292,7 @@ function TemplateDialog({
                 <SelectContent>
                   {categories.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.name}
+                      {localizeCategory(c, lang).name}
                     </SelectItem>
                   ))}
                   <SelectItem value={NO_CATEGORY}>{t("კატეგორიის გარეშე", "Uncategorized")}</SelectItem>
@@ -302,6 +332,49 @@ function TemplateDialog({
               aria-invalid={Boolean(errors.content)}
             />
           </FormField>
+
+          <EnglishFields>
+            <FormField label={t("სათაური ინგლისურად", "Title in English")} htmlFor="template-title-en" optional>
+              <Input
+                id="template-title-en"
+                lang="en"
+                value={form.titleEn}
+                onChange={(e) => set("titleEn", e.target.value)}
+                placeholder="e.g. First introduction"
+                maxLength={160}
+              />
+            </FormField>
+            <FormField
+              label={t("მოკლე აღწერა ინგლისურად", "Short description in English")}
+              htmlFor="template-description-en"
+              optional
+              error={errors.descriptionEn}
+            >
+              <Input
+                id="template-description-en"
+                lang="en"
+                value={form.descriptionEn}
+                onChange={(e) => set("descriptionEn", e.target.value)}
+                maxLength={500}
+              />
+            </FormField>
+            <FormField
+              label={t("შეტყობინება ინგლისურად", "Message in English")}
+              htmlFor="template-content-en"
+              optional
+              error={errors.contentEn}
+              hint={t(`${form.contentEn.length} / 10 000 სიმბოლო`, `${form.contentEn.length} / 10,000 characters`)}
+            >
+              <Textarea
+                id="template-content-en"
+                lang="en"
+                value={form.contentEn}
+                onChange={(e) => set("contentEn", e.target.value)}
+                placeholder={"Hello, [name]!\n\n…"}
+                className="min-h-48 font-[inherit] leading-relaxed"
+              />
+            </FormField>
+          </EnglishFields>
 
           <FormField
             label={t("რიგითობა", "Order")}
@@ -350,11 +423,12 @@ export function AdminTemplatesPage() {
   const [filter, setFilter] = useState(ALL)
   const [query, setQuery] = useState("")
   const t = useT()
+  const lang = useLang()
 
   const categoryList = useMemo(() => categories.data ?? [], [categories.data])
   const categoryNames = useMemo(
-    () => new Map(categoryList.map((c) => [c.id, c.name])),
-    [categoryList]
+    () => new Map(categoryList.map((c) => [c.id, localizeCategory(c, lang).name])),
+    [categoryList, lang]
   )
   const countByCategory = useMemo(() => {
     const map = new Map<string, number>()
@@ -369,7 +443,13 @@ export function AdminTemplatesPage() {
     return (templates.data ?? []).filter((tpl) => {
       if (filter === NO_CATEGORY && tpl.category_id) return false
       if (filter !== ALL && filter !== NO_CATEGORY && tpl.category_id !== filter) return false
-      return !q || `${tpl.title} ${tpl.description} ${tpl.content}`.toLowerCase().includes(q)
+      return (
+        !q ||
+        [tpl.title, tpl.description, tpl.content, tpl.title_en, tpl.description_en, tpl.content_en]
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      )
     })
   }, [templates.data, filter, query])
 
@@ -467,7 +547,7 @@ export function AdminTemplatesPage() {
                   <SelectItem value={ALL}>{t("ყველა კატეგორია", "All categories")}</SelectItem>
                   {categoryList.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.name}
+                      {categoryNames.get(c.id)}
                     </SelectItem>
                   ))}
                   <SelectItem value={NO_CATEGORY}>{t("კატეგორიის გარეშე", "Uncategorized")}</SelectItem>
@@ -490,9 +570,9 @@ export function AdminTemplatesPage() {
                   {visibleTemplates.map((tpl) => (
                     <TableRow key={tpl.id}>
                       <TableCell className="max-w-0 pl-5 whitespace-normal sm:pl-6">
-                        <p className="truncate font-medium">{tpl.title}</p>
+                        <p className="truncate font-medium">{localizeTemplate(tpl, lang).title}</p>
                         <p className="truncate text-xs text-muted-foreground">
-                          {tpl.description || tpl.content.split("\n")[0]}
+                          {localizeTemplate(tpl, lang).description || localizeTemplate(tpl, lang).content.split("\n")[0]}
                         </p>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
@@ -556,13 +636,13 @@ export function AdminTemplatesPage() {
             {categoryList.map((c) => (
               <li key={c.id} className="flex items-center gap-3 py-2.5 pr-3 pl-5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{c.name}</p>
+                  <p className="truncate text-sm font-medium">{categoryNames.get(c.id)}</p>
                   <p className="text-xs text-muted-foreground">
                     {countByCategory.get(c.id) ?? 0} {t("შაბლონი", (countByCategory.get(c.id) ?? 0) === 1 ? "template" : "templates")}
                   </p>
                 </div>
                 <RowActions
-                  label={c.name}
+                  label={categoryNames.get(c.id) ?? c.name}
                   onEdit={() => setCategoryEditor({ open: true, item: c })}
                   onDelete={() => setCategoryToDelete(c)}
                 />

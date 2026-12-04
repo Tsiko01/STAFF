@@ -30,6 +30,7 @@ export type InternClient = {
 export type MessageCategory = {
   id: string
   name: string
+  name_en: string
   sort_order: number
   created_at: Timestamp
 }
@@ -40,6 +41,9 @@ export type MessageTemplate = {
   title: string
   description: string
   content: string
+  title_en: string
+  description_en: string
+  content_en: string
   sort_order: number
   created_at: Timestamp
   updated_at: Timestamp
@@ -58,6 +62,15 @@ export type PricingPackage = {
   additional_services: string[]
   payment_conditions: string
   additional_notes: string
+  name_en: string
+  description_en: string
+  price_label_en: string
+  features_en: string[]
+  page_count_en: string
+  languages_en: string[]
+  additional_services_en: string[]
+  payment_conditions_en: string
+  additional_notes_en: string
   is_featured: boolean
   sort_order: number
   created_at: Timestamp
@@ -68,6 +81,8 @@ export type PaymentOption = {
   id: string
   title: string
   description: string
+  title_en: string
+  description_en: string
   sort_order: number
   created_at: Timestamp
   updated_at: Timestamp
@@ -78,6 +93,8 @@ export type CompanyInfo = {
   section: CompanySection
   title: string
   content: string
+  title_en: string
+  content_en: string
   icon: string | null
   sort_order: number
   created_at: Timestamp

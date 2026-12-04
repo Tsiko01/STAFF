@@ -15,7 +15,8 @@ import {
   useTemplates,
 } from "@/lib/data"
 import { formatPrice, monthName } from "@/lib/format"
-import { useT, type Text } from "@/lib/i18n"
+import { useLang, useT, type Text } from "@/lib/i18n"
+import { localizePackage } from "@/lib/localize"
 import { internshipStatus } from "@/lib/internship"
 import { cn } from "@/lib/utils"
 import type { AppRole } from "@/types/database"
@@ -170,6 +171,7 @@ export function AdminAnalyticsPage() {
   const packages = usePackages()
   const paymentOptions = usePaymentOptions()
   const t = useT()
+  const lang = useLang()
 
   const stats = useMemo(() => {
     const people = profiles.data ?? []
@@ -377,7 +379,7 @@ export function AdminAnalyticsPage() {
               <dt className="text-xs text-muted-foreground">{t("ყველაზე პოპულარული პაკეტი", "Most popular package")}</dt>
               <dd className="font-semibold">
                 {stats.featured
-                  ? `${stats.featured.name} · ${formatPrice(stats.featured.price, stats.featured.currency)}`
+                  ? `${localizePackage(stats.featured, lang).name} · ${formatPrice(stats.featured.price, stats.featured.currency)}`
                   : t("არ არის მონიშნული", "None selected")}
               </dd>
             </div>

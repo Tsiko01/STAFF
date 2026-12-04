@@ -3,7 +3,7 @@ import { ExternalLink, Loader2, Plus } from "lucide-react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 
-import { AdminCard, ListSkeletonRows, RowActions, type EditorState } from "@/components/admin/admin-ui"
+import { AdminCard, EnglishFields, ListSkeletonRows, RowActions, type EditorState } from "@/components/admin/admin-ui"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { FormField } from "@/components/common/form-field"
 import { COMPANY_ICONS, ICON_LABELS, iconFor } from "@/components/common/icon-map"
@@ -28,7 +28,8 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { useCompanyInfo, useDeleteRow, useSaveRow } from "@/lib/data"
 import { errorMessage } from "@/lib/format"
-import { useT, type Text } from "@/lib/i18n"
+import { useLang, useT, type Text } from "@/lib/i18n"
+import { localizeCompanyInfo } from "@/lib/localize"
 import { cn } from "@/lib/utils"
 import type { CompanyInfo, CompanySection } from "@/types/database"
 
@@ -74,7 +75,15 @@ const SECTIONS: {
 
 const sectionMeta = (section: CompanySection) => SECTIONS.find((s) => s.value === section)!
 
-type InfoForm = { section: CompanySection; title: string; content: string; icon: string; sortOrder: string }
+type InfoForm = {
+  section: CompanySection
+  title: string
+  content: string
+  titleEn: string
+  contentEn: string
+  icon: string
+  sortOrder: string
+}
 
 function CompanyInfoDialog({
   state,
@@ -94,6 +103,8 @@ function CompanyInfoDialog({
     section: defaultSection,
     title: "",
     content: "",
+    titleEn: "",
+    contentEn: "",
     icon: "sparkles",
     sortOrder: "0",
   })
@@ -109,6 +120,8 @@ function CompanyInfoDialog({
         section: item?.section ?? defaultSection,
         title: item?.title ?? "",
         content: item?.content ?? "",
+        titleEn: item?.title_en ?? "",
+        contentEn: item?.content_en ?? "",
         icon: item?.icon ?? "sparkles",
         sortOrder: String(item?.sort_order ?? nextSortOrder(item?.section ?? defaultSection)),
       })
@@ -125,6 +138,7 @@ function CompanyInfoDialog({
     if (!form.title.trim()) next.title = t("დაამატეთ სათაური.", "Add a title.")
     else if (form.title.trim().length > 160) next.title = t("გამოიყენეთ მაქსიმუმ 160 სიმბოლო.", "Use at most 160 characters.")
     if (form.content.length > 5000) next.content = t("გამოიყენეთ მაქსიმუმ 5 000 სიმბოლო.", "Use at most 5,000 characters.")
+    if (form.contentEn.length > 5000) next.contentEn = t("გამოიყენეთ მაქსიმუმ 5 000 სიმბოლო.", "Use at most 5,000 characters.")
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -135,6 +149,8 @@ function CompanyInfoDialog({
           section: form.section,
           title: form.title.trim(),
           content: form.content.trim(),
+          title_en: form.titleEn.trim(),
+          content_en: form.contentEn.trim(),
           icon: meta.usesIcon ? form.icon : null,
           sort_order: Number.parseInt(form.sortOrder, 10) || 0,
         },
@@ -241,6 +257,28 @@ function CompanyInfoDialog({
             />
           </FormField>
 
+          <EnglishFields>
+            <FormField label={t("სათაური ინგლისურად", "Title in English")} htmlFor="info-title-en" optional>
+              <Input
+                id="info-title-en"
+                lang="en"
+                value={form.titleEn}
+                onChange={(e) => set("titleEn", e.target.value)}
+                placeholder="e.g. Website development"
+                maxLength={160}
+              />
+            </FormField>
+            <FormField label={t("ტექსტი ინგლისურად", "Text in English")} htmlFor="info-content-en" optional error={errors.contentEn}>
+              <Textarea
+                id="info-content-en"
+                lang="en"
+                value={form.contentEn}
+                onChange={(e) => set("contentEn", e.target.value)}
+                className="min-h-36 leading-relaxed"
+              />
+            </FormField>
+          </EnglishFields>
+
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
               {t("გაუქმება", "Cancel")}
@@ -263,6 +301,7 @@ export function AdminCompanyPage() {
   const [newSection, setNewSection] = useState<CompanySection>("about")
   const [toDelete, setToDelete] = useState<CompanyInfo | null>(null)
   const t = useT()
+  const lang = useLang()
 
   const bySection = useMemo(() => {
     const map = new Map<CompanySection, CompanyInfo[]>()
@@ -336,7 +375,8 @@ export function AdminCompanyPage() {
                 <p className="px-6 py-8 text-center text-sm text-muted-foreground">{t("აქ ჯერ არაფერია.", "Nothing here yet.")}</p>
               ) : (
                 <ul className="divide-y">
-                  {items.map((item) => {
+                  {items.map((raw) => {
+                    const item = localizeCompanyInfo(raw, lang)
                     const Icon = iconFor(item.icon)
                     return (
                       <li key={item.id} className="flex items-start gap-3 px-5 py-4 sm:px-6">
@@ -355,7 +395,7 @@ export function AdminCompanyPage() {
                         </div>
                         <RowActions
                           label={item.title}
-                          onEdit={() => setEditor({ open: true, item })}
+                          onEdit={() => setEditor({ open: true, item: raw })}
                           onDelete={() => setToDelete(item)}
                         />
                       </li>
