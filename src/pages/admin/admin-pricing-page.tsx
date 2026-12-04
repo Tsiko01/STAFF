@@ -87,7 +87,7 @@ const emptyPackage: PackageForm = {
   additionalNotes: "",
   nameEn: "",
   descriptionEn: "",
-  priceLabelEn: "one-time",
+  priceLabelEn: "",
   pageCountEn: "",
   languagesEn: "",
   featuresEn: "",
@@ -145,7 +145,7 @@ function PackageSheet({
               isFeatured: item.is_featured,
               sortOrder: String(item.sort_order),
             }
-          : { ...emptyPackage, priceLabel: t("ერთჯერადად", "one-time"), sortOrder: String(nextSortOrder) }
+          : { ...emptyPackage, priceLabel: "ერთჯერადად", priceLabelEn: "one-time", sortOrder: String(nextSortOrder) }
       )
     }
   }
@@ -389,7 +389,7 @@ function PackageSheet({
 
             <EnglishFields>
               <FormField label={t("პაკეტის სახელი ინგლისურად", "Package name in English")} htmlFor="pkg-name-en" optional>
-                <Input id="pkg-name-en" lang="en" value={form.nameEn} onChange={(e) => set("nameEn", e.target.value)} placeholder="e.g. Business" maxLength={120} />
+                <Input id="pkg-name-en" lang="en" value={form.nameEn} onChange={(e) => set("nameEn", e.target.value)} placeholder={t("ჩაწერეთ ინგლისურად…", "e.g. Business")} maxLength={120} />
               </FormField>
               <FormField
                 label={t("მოკლე აღწერა ინგლისურად", "Short description in English")}
@@ -401,10 +401,10 @@ function PackageSheet({
               </FormField>
               <div className="grid gap-3 sm:grid-cols-2">
                 <FormField label={t("წარწერა ფასთან ინგლისურად", "Price label in English")} htmlFor="pkg-label-en" optional>
-                  <Input id="pkg-label-en" lang="en" value={form.priceLabelEn} onChange={(e) => set("priceLabelEn", e.target.value)} placeholder="one-time, per month…" maxLength={60} />
+                  <Input id="pkg-label-en" lang="en" value={form.priceLabelEn} onChange={(e) => set("priceLabelEn", e.target.value)} placeholder={t("ჩაწერეთ ინგლისურად…", "one-time, per month…")} maxLength={60} />
                 </FormField>
                 <FormField label={t("გვერდები ინგლისურად", "Pages in English")} htmlFor="pkg-pages-en" optional>
-                  <Input id="pkg-pages-en" lang="en" value={form.pageCountEn} onChange={(e) => set("pageCountEn", e.target.value)} placeholder="e.g. Up to 10 pages" maxLength={60} />
+                  <Input id="pkg-pages-en" lang="en" value={form.pageCountEn} onChange={(e) => set("pageCountEn", e.target.value)} placeholder={t("ჩაწერეთ ინგლისურად…", "e.g. Up to 10 pages")} maxLength={60} />
                 </FormField>
               </div>
               <FormField
@@ -413,7 +413,7 @@ function PackageSheet({
                 optional
                 hint={t("გამოყავით მძიმით.", "Separate with commas.")}
               >
-                <Input id="pkg-languages-en" lang="en" value={form.languagesEn} onChange={(e) => set("languagesEn", e.target.value)} placeholder="Georgian, English" />
+                <Input id="pkg-languages-en" lang="en" value={form.languagesEn} onChange={(e) => set("languagesEn", e.target.value)} placeholder={t("ჩაწერეთ ინგლისურად…", "Georgian, English")} />
               </FormField>
               <FormField
                 label={t("რა შედის პაკეტში — ინგლისურად", "What's included — in English")}
@@ -421,7 +421,7 @@ function PackageSheet({
                 optional
                 hint={t("თითო პუნქტი ცალკე ხაზზე.", "One item per line.")}
               >
-                <Textarea id="pkg-features-en" lang="en" value={form.featuresEn} onChange={(e) => set("featuresEn", e.target.value)} placeholder={"Custom design\nMobile-friendly layout"} className="min-h-28" />
+                <Textarea id="pkg-features-en" lang="en" value={form.featuresEn} onChange={(e) => set("featuresEn", e.target.value)} placeholder={t("თითო პუნქტი ინგლისურად, ცალკე ხაზზე…", "Custom design\nMobile-friendly layout")} className="min-h-28" />
               </FormField>
               <FormField
                 label={t("დამატებითი სერვისები ინგლისურად", "Additional services in English")}
@@ -437,7 +437,7 @@ function PackageSheet({
                 optional
                 error={errors.paymentConditionsEn}
               >
-                <Textarea id="pkg-payment-en" lang="en" value={form.paymentConditionsEn} onChange={(e) => set("paymentConditionsEn", e.target.value)} placeholder="e.g. 50% upfront, 50% at launch." className="min-h-16" />
+                <Textarea id="pkg-payment-en" lang="en" value={form.paymentConditionsEn} onChange={(e) => set("paymentConditionsEn", e.target.value)} placeholder={t("ჩაწერეთ ინგლისურად…", "e.g. 50% upfront, 50% at launch.")} className="min-h-16" />
               </FormField>
               <FormField
                 label={t("დამატებითი შენიშვნები ინგლისურად", "Additional notes in English")}
@@ -604,7 +604,7 @@ function PaymentOptionDialog({
           </FormField>
           <EnglishFields>
             <FormField label={t("სათაური ინგლისურად", "Title in English")} htmlFor="po-title-en" optional>
-              <Input id="po-title-en" lang="en" value={titleEn} onChange={(e) => setTitleEn(e.target.value)} placeholder="e.g. Payment in stages" maxLength={120} />
+              <Input id="po-title-en" lang="en" value={titleEn} onChange={(e) => setTitleEn(e.target.value)} placeholder={t("ჩაწერეთ ინგლისურად…", "e.g. Payment in stages")} maxLength={120} />
             </FormField>
             <FormField label={t("აღწერა ინგლისურად", "Description in English")} htmlFor="po-description-en" optional>
               <Textarea id="po-description-en" lang="en" value={descriptionEn} onChange={(e) => setDescriptionEn(e.target.value)} className="min-h-24" />

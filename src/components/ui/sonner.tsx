@@ -1,11 +1,15 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+import { useT } from "@/lib/i18n"
+
 const Toaster = ({ ...props }: ToasterProps) => {
+  const t = useT()
   return (
     <Sonner
       theme="light"
       className="toaster group"
+      containerAriaLabel={t("შეტყობინებები", "Notifications")}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />
@@ -35,6 +39,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         classNames: {
           toast: "cn-toast",
         },
+        closeButtonAriaLabel: t("შეტყობინების დახურვა", "Close notification"),
       }}
       {...props}
     />

@@ -264,7 +264,7 @@ function CompanyInfoDialog({
                 lang="en"
                 value={form.titleEn}
                 onChange={(e) => set("titleEn", e.target.value)}
-                placeholder="e.g. Website development"
+                placeholder={t("ჩაწერეთ ინგლისურად…", "e.g. Website development")}
                 maxLength={160}
               />
             </FormField>

@@ -123,7 +123,7 @@ function CategoryDialog({
                 lang="en"
                 value={nameEn}
                 onChange={(e) => setNameEn(e.target.value)}
-                placeholder="e.g. Follow-up messages"
+                placeholder={t("ჩაწერეთ ინგლისურად…", "e.g. Follow-up messages")}
                 maxLength={80}
               />
             </FormField>
@@ -340,7 +340,7 @@ function TemplateDialog({
                 lang="en"
                 value={form.titleEn}
                 onChange={(e) => set("titleEn", e.target.value)}
-                placeholder="e.g. First introduction"
+                placeholder={t("ჩაწერეთ ინგლისურად…", "e.g. First introduction")}
                 maxLength={160}
               />
             </FormField>
@@ -370,7 +370,7 @@ function TemplateDialog({
                 lang="en"
                 value={form.contentEn}
                 onChange={(e) => set("contentEn", e.target.value)}
-                placeholder={"Hello, [name]!\n\n…"}
+                placeholder={t("ჩაწერეთ შეტყობინება ინგლისურად…", "Hello, [name]!\n\n…")}
                 className="min-h-48 font-[inherit] leading-relaxed"
               />
             </FormField>

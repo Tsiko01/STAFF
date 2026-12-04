@@ -10,9 +10,14 @@ function priceFormatter(amount: number, currency: string) {
   })
 }
 
+/** Georgian groups thousands with a space ("1 800"), English with a comma ("1,800"). */
+function groupDigits(text: string) {
+  return getLang() === "en" ? text : text.replace(/,/g, "\u00a0")
+}
+
 export function formatPrice(amount: number, currency: string) {
   try {
-    return priceFormatter(amount, currency).format(amount)
+    return groupDigits(priceFormatter(amount, currency).format(amount))
   } catch {
     return `${amount.toLocaleString("en-US")} ${currency}`
   }
@@ -23,10 +28,12 @@ export function priceParts(amount: number, currency: string) {
   try {
     const parts = priceFormatter(amount, currency).formatToParts(amount)
     const symbol = parts.find((p) => p.type === "currency")?.value ?? currency
-    const value = parts
-      .filter((p) => p.type !== "currency" && p.type !== "literal")
-      .map((p) => p.value)
-      .join("")
+    const value = groupDigits(
+      parts
+        .filter((p) => p.type !== "currency" && p.type !== "literal")
+        .map((p) => p.value)
+        .join("")
+    )
     const symbolFirst = parts.findIndex((p) => p.type === "currency") < parts.findIndex((p) => p.type === "integer")
     return { symbol, value, symbolFirst }
   } catch {
@@ -76,7 +83,8 @@ export function toList(value: string, { commas = false } = {}) {
 export function errorMessage(error: unknown, fallback?: string) {
   fallback ??= tr("რაღაც შეცდომა მოხდა. სცადეთ თავიდან.", "Something went wrong. Please try again.")
   if (!error) return fallback
-  if (typeof error === "string") return error
+  // Messages from the server or Google are in English; Georgian mode shows a Georgian one.
+  if (typeof error === "string") return getLang() === "en" ? error : fallback
   if (typeof error === "object" && "message" in error && typeof error.message === "string") {
     const message = error.message
     if (/row-level security|permission denied/i.test(message)) {
@@ -103,7 +111,22 @@ export function errorMessage(error: unknown, fallback?: string) {
         "Couldn't reach the server. Check your internet connection and try again."
       )
     }
-    return message
+    if (/jwt|session|not authenticated|invalid.*token|refresh token/i.test(message)) {
+      return tr("სესია ამოიწურა. გთხოვთ, თავიდან შეხვიდეთ.", "Your session has expired. Please sign in again.")
+    }
+    if (/violates check constraint|value too long|invalid input/i.test(message)) {
+      return tr(
+        "შეყვანილი მონაცემები არასწორია ან ძალიან გრძელია. შეამოწმეთ ველები და სცადეთ თავიდან.",
+        "Some of the entered data is invalid or too long. Check the fields and try again."
+      )
+    }
+    if (/column .* does not exist|could not find the .* column/i.test(message)) {
+      return tr(
+        "მონაცემთა ბაზა არ არის განახლებული. სთხოვეთ ადმინისტრატორს უახლესი მიგრაციის გაშვება.",
+        "The database isn't up to date. Ask an administrator to run the latest migration."
+      )
+    }
+    return getLang() === "en" ? message : fallback
   }
   return fallback
 }

@@ -3,9 +3,10 @@ import { Languages } from "lucide-react"
 import { switchLanguage, useLang, type Lang } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
-const OPTIONS: { value: Lang; short: string; label: string }[] = [
-  { value: "ka", short: "ქარ", label: "ქართული" },
-  { value: "en", short: "ENG", label: "English" },
+// Labels are written in the current language, so Georgian mode stays fully Georgian.
+const OPTIONS: { value: Lang; short: Record<Lang, string>; label: Record<Lang, string> }[] = [
+  { value: "ka", short: { ka: "ქარ", en: "GEO" }, label: { ka: "ქართული", en: "Georgian" } },
+  { value: "en", short: { ka: "ინგ", en: "ENG" }, label: { ka: "ინგლისური", en: "English" } },
 ]
 
 /** Georgian / English switch with a sliding thumb; the page reveals from where you click. */
@@ -48,9 +49,8 @@ export function LanguageToggle({ className }: { className?: string }) {
               type="button"
               role="radio"
               aria-checked={active}
-              aria-label={option.label}
-              title={option.label}
-              lang={option.value}
+              aria-label={option.label[lang]}
+              title={option.label[lang]}
               onClick={(event) => choose(option.value, event)}
               className={cn(
                 "relative z-10 h-7 w-11 rounded-full text-[0.7rem] font-bold tracking-wider transition-[color,transform] duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-90",
@@ -61,7 +61,7 @@ export function LanguageToggle({ className }: { className?: string }) {
                 key={active ? "on" : "off"}
                 className={cn("inline-block", active && "motion-safe:animate-[lang-pop_500ms_cubic-bezier(0.34,1.56,0.64,1)]")}
               >
-                {option.short}
+                {option.short[lang]}
               </span>
             </button>
           )

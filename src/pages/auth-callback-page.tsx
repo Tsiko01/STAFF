@@ -40,7 +40,7 @@ export function AuthCallbackPage() {
   }, [initializing, session, error, linkExpired])
 
   const message =
-    error ??
+    (error && t("Google-ით შესვლა ვერ მოხერხდა. სცადეთ თავიდან.", error)) ??
     (linkExpired
       ? t(
           "შესვლის ბმულს ვადა გაუვიდა ან უკვე გამოყენებულია. სცადეთ თავიდან.",
