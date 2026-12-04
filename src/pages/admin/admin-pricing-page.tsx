@@ -109,6 +109,7 @@ function PackageSheet({
 }) {
   const save = useSaveRow("pricing_packages")
   const t = useT()
+  const lang = useLang()
   const item = state.open ? state.item : null
   const [form, setForm] = useState<PackageForm>(emptyPackage)
   const [errors, setErrors] = useState<Partial<Record<keyof PackageForm, string>>>({})
@@ -215,7 +216,7 @@ function PackageSheet({
       <SheetContent className="w-full gap-0 sm:max-w-xl">
         <form onSubmit={handleSubmit} className="flex h-full flex-col">
           <SheetHeader className="border-b">
-            <SheetTitle>{item ? `${t("რედაქტირება", "Edit")}: ${item.name}` : t("ფასის ახალი პაკეტი", "New pricing package")}</SheetTitle>
+            <SheetTitle>{item ? `${t("რედაქტირება", "Edit")}: ${localizePackage(item, lang).name}` : t("ფასის ახალი პაკეტი", "New pricing package")}</SheetTitle>
             <SheetDescription>
               {t(
                 "ჩანს ყველა თანამშრომლისთვის გვერდზე „ფასები და გადახდები“.",

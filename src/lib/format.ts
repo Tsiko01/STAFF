@@ -87,6 +87,26 @@ export function errorMessage(error: unknown, fallback?: string) {
   if (typeof error === "string") return getLang() === "en" ? error : fallback
   if (typeof error === "object" && "message" in error && typeof error.message === "string") {
     const message = error.message
+    // Intern decisions (decide_intern) raise Georgian messages.
+    if (/გადაწყვეტილების მიღება მხოლოდ ადმინისტრატორს/.test(message)) {
+      return tr("გადაწყვეტილების მიღება მხოლოდ ადმინისტრატორს შეუძლია.", "Only an administrator can make this decision.")
+    }
+    if (/სტაჟიორი არ არის/.test(message)) {
+      return tr("ეს მომხმარებელი სტაჟიორი არ არის.", "This user isn't an intern.")
+    }
+    const trialDays = /სტაჟირების (\d+) დღე ჯერ არ დასრულებულა/.exec(message)
+    if (trialDays) {
+      return tr(
+        `სტაჟირების ${trialDays[1]} დღე ჯერ არ დასრულებულა.`,
+        `The ${trialDays[1]}-day internship hasn't ended yet.`
+      )
+    }
+    if (/საჭიროა სულ მცირე 1 კლიენტი/.test(message)) {
+      return tr(
+        "ბიზნესში დასატოვებლად საჭიროა სულ მცირე 1 კლიენტი.",
+        "At least 1 client is required to keep the intern on the team."
+      )
+    }
     if (/row-level security|permission denied/i.test(message)) {
       return tr("ამის გაკეთების უფლება არ გაქვთ.", "You don't have permission to do that.")
     }

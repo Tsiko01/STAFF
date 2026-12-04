@@ -461,7 +461,8 @@ export function AdminTemplatesPage() {
     if (!categoryToDelete) return
     try {
       await deleteCategory.mutateAsync(categoryToDelete.id)
-      toast.success(t(`„${categoryToDelete.name}“ წაიშალა`, `"${categoryToDelete.name}" deleted`))
+      const name = localizeCategory(categoryToDelete, lang).name
+      toast.success(t(`„${name}“ წაიშალა`, `"${name}" deleted`))
       if (filter === categoryToDelete.id) setFilter(ALL)
     } catch (err) {
       toast.error(t("კატეგორიის წაშლა ვერ მოხერხდა", "Couldn't delete category"), { description: errorMessage(err) })
@@ -473,7 +474,8 @@ export function AdminTemplatesPage() {
     if (!templateToDelete) return
     try {
       await deleteTemplate.mutateAsync(templateToDelete.id)
-      toast.success(t(`„${templateToDelete.title}“ წაიშალა`, `"${templateToDelete.title}" deleted`))
+      const title = localizeTemplate(templateToDelete, lang).title
+      toast.success(t(`„${title}“ წაიშალა`, `"${title}" deleted`))
     } catch (err) {
       toast.error(t("შაბლონის წაშლა ვერ მოხერხდა", "Couldn't delete template"), { description: errorMessage(err) })
       throw err
@@ -587,7 +589,7 @@ export function AdminTemplatesPage() {
                       </TableCell>
                       <TableCell className="pr-5 sm:pr-6">
                         <RowActions
-                          label={tpl.title}
+                          label={localizeTemplate(tpl, lang).title}
                           onEdit={() => setTemplateEditor({ open: true, item: tpl })}
                           onDelete={() => setTemplateToDelete(tpl)}
                         />
@@ -666,7 +668,10 @@ export function AdminTemplatesPage() {
       <ConfirmDialog
         open={Boolean(categoryToDelete)}
         onOpenChange={(open) => !open && setCategoryToDelete(null)}
-        title={t(`წავშალოთ „${categoryToDelete?.name ?? ""}“?`, `Delete "${categoryToDelete?.name ?? ""}"?`)}
+        title={t(
+          `წავშალოთ „${categoryToDelete ? localizeCategory(categoryToDelete, lang).name : ""}“?`,
+          `Delete "${categoryToDelete ? localizeCategory(categoryToDelete, lang).name : ""}"?`
+        )}
         description={
           deletingCategoryCount
             ? t(
@@ -681,7 +686,10 @@ export function AdminTemplatesPage() {
       <ConfirmDialog
         open={Boolean(templateToDelete)}
         onOpenChange={(open) => !open && setTemplateToDelete(null)}
-        title={t(`წავშალოთ „${templateToDelete?.title ?? ""}“?`, `Delete "${templateToDelete?.title ?? ""}"?`)}
+        title={t(
+          `წავშალოთ „${templateToDelete ? localizeTemplate(templateToDelete, lang).title : ""}“?`,
+          `Delete "${templateToDelete ? localizeTemplate(templateToDelete, lang).title : ""}"?`
+        )}
         description={t(
           "თანამშრომლები ამ შეტყობინებას აღარ დაინახავენ. ამ მოქმედების გაუქმება შეუძლებელია.",
           "Staff will no longer see this message. This can't be undone."

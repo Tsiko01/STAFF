@@ -1,5 +1,12 @@
 import type { Lang } from "@/lib/i18n"
-import type { CompanyInfo, MessageCategory, MessageTemplate, PaymentOption, PricingPackage } from "@/types/database"
+import type {
+  AppNotification,
+  CompanyInfo,
+  MessageCategory,
+  MessageTemplate,
+  PaymentOption,
+  PricingPackage,
+} from "@/types/database"
 
 // Admin-entered content is stored in Georgian with optional *_en columns. These
 // return the row with its display fields swapped to English when the site is in
@@ -43,4 +50,9 @@ export function localizePaymentOption(o: PaymentOption, lang: Lang): PaymentOpti
 
 export function localizeCompanyInfo(i: CompanyInfo, lang: Lang): CompanyInfo {
   return { ...i, title: pick(lang, i.title, i.title_en), content: pick(lang, i.content, i.content_en) }
+}
+
+/** Notifications are written by the database in Georgian, with English in title_en / body_en. */
+export function localizeNotification(n: AppNotification, lang: Lang): Pick<AppNotification, "title" | "body"> {
+  return { title: pick(lang, n.title, n.title_en), body: pick(lang, n.body, n.body_en) }
 }

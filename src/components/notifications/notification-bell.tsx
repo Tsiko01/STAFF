@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useMarkNotificationsRead, useNotifications } from "@/lib/data"
 import { formatDate } from "@/lib/format"
+import { tr, useLang, useT } from "@/lib/i18n"
+import { localizeNotification } from "@/lib/localize"
 import { supabase } from "@/lib/supabase"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/providers/auth-provider"
@@ -52,6 +54,7 @@ function useInternAutomation(enabled: boolean, userId: string | undefined) {
 
 /** Pops up each new unread notification once (per browser). */
 function useNotificationToasts(items: AppNotification[] | undefined, open: (n: AppNotification) => void) {
+  const lang = useLang()
   useEffect(() => {
     if (!items?.length) return
     let seen: string[] = []
@@ -69,10 +72,11 @@ function useNotificationToasts(items: AppNotification[] | undefined, open: (n: A
     if (!fresh.length) return
     for (const n of fresh.slice(0, 3)) {
       const show = n.kind === "intern_kept" ? toast.success : toast.warning
-      show(n.title, {
-        description: n.body,
+      const text = localizeNotification(n, lang)
+      show(text.title, {
+        description: text.body,
         duration: 20_000,
-        action: n.link ? { label: "ნახვა", onClick: () => open(n) } : undefined,
+        action: n.link ? { label: tr("ნახვა", "View"), onClick: () => open(n) } : undefined,
       })
     }
     try {
@@ -80,12 +84,15 @@ function useNotificationToasts(items: AppNotification[] | undefined, open: (n: A
     } catch {
       // Storage blocked: toasts may repeat on reload, the bell still works.
     }
-  }, [items, open])
+    // A language switch re-runs this, but already-shown notifications are in `seen`.
+  }, [items, open, lang])
 }
 
 export function NotificationBell() {
   const navigate = useNavigate()
   const { profile, isAdmin, isIntern } = useAuth()
+  const t = useT()
+  const lang = useLang()
   const notifications = useNotifications(profile?.id)
   const markRead = useMarkNotificationsRead(profile?.id)
 
@@ -111,7 +118,11 @@ export function NotificationBell() {
           variant="ghost"
           size="icon"
           className="relative"
-          aria-label={unread ? `შეტყობინებები: ${unread} წაუკითხავი` : "შეტყობინებები"}
+          aria-label={
+            unread
+              ? t(`შეტყობინებები: ${unread} წაუკითხავი`, `Notifications: ${unread} unread`)
+              : t("შეტყობინებები", "Notifications")
+          }
         >
           {unread ? <BellRing /> : <Bell />}
           {unread ? (
@@ -123,7 +134,9 @@ export function NotificationBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(22rem,calc(100vw-2rem))] p-0">
         <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <DropdownMenuLabel className="p-0 text-sm font-semibold text-foreground">შეტყობინებები</DropdownMenuLabel>
+          <DropdownMenuLabel className="p-0 text-sm font-semibold text-foreground">
+            {t("შეტყობინებები", "Notifications")}
+          </DropdownMenuLabel>
           {unread ? (
             <Button
               variant="ghost"
@@ -133,23 +146,26 @@ export function NotificationBell() {
               disabled={markRead.isPending}
             >
               <CheckCheck data-icon="inline-start" />
-              ყველას წაკითხვა
+              {t("ყველას წაკითხვა", "Mark all as read")}
             </Button>
           ) : null}
         </div>
         <DropdownMenuSeparator className="m-0" />
         {notifications.isPending ? (
-          <p className="px-3 py-6 text-center text-sm text-muted-foreground">იტვირთება…</p>
+          <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t("იტვირთება…", "Loading…")}</p>
         ) : notifications.error ? (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-            შეტყობინებების ჩატვირთვა ვერ მოხერხდა.
+            {t("შეტყობინებების ჩატვირთვა ვერ მოხერხდა.", "Couldn't load notifications.")}
           </p>
         ) : !items.length ? (
-          <p className="px-3 py-6 text-center text-sm text-muted-foreground">შეტყობინებები არ გაქვთ.</p>
+          <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+            {t("შეტყობინებები არ გაქვთ.", "You have no notifications.")}
+          </p>
         ) : (
           <div className="max-h-[22rem] overflow-y-auto p-1">
             {items.map((n) => {
               const Icon = KIND_ICON[n.kind] ?? Bell
+              const text = localizeNotification(n, lang)
               return (
                 <DropdownMenuItem
                   key={n.id}
@@ -158,12 +174,12 @@ export function NotificationBell() {
                 >
                   <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className={cn("text-sm leading-snug", !n.read_at && "font-semibold")}>{n.title}</p>
-                    {n.body ? <p className="text-xs leading-relaxed text-muted-foreground">{n.body}</p> : null}
+                    <p className={cn("text-sm leading-snug", !n.read_at && "font-semibold")}>{text.title}</p>
+                    {text.body ? <p className="text-xs leading-relaxed text-muted-foreground">{text.body}</p> : null}
                     <p className="text-[0.7rem] text-muted-foreground">{formatDate(n.created_at, { withTime: true })}</p>
                   </div>
                   {!n.read_at ? (
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-lumen-strong" aria-label="წაუკითხავი" />
+                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-lumen-strong" aria-label={t("წაუკითხავი", "Unread")} />
                   ) : null}
                 </DropdownMenuItem>
               )

@@ -40,6 +40,9 @@ export type AppNotification = {
   kind: NotificationKind
   title: string
   body: string
+  /** English versions (migration 20261204000500); empty or missing on older rows. */
+  title_en?: string
+  body_en?: string
   link: string | null
   dedupe_key: string
   read_at: Timestamp | null

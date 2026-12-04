@@ -114,7 +114,7 @@ export function ProfilePage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <InfoRow icon={Mail} label={t("Google ანგარიში", "Google account")} value={profile.email} />
-            <InfoRow icon={CalendarDays} label={t("წევრია", "Member since")} value={formatDate(profile.created_at)} />
+            <InfoRow icon={CalendarDays} label={t("გაწევრიანდა", "Member since")} value={formatDate(profile.created_at)} />
             <InfoRow
               icon={Clock3}
               label={t("შემდეგი სავალდებულო შესვლა", "Next required sign-in")}

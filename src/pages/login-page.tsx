@@ -29,7 +29,7 @@ const CURRENT_YEAR = new Date().getFullYear()
 const HIGHLIGHTS: { icon: typeof Sparkles; title: Text; text: Text }[] = [
   {
     icon: Sparkles,
-    title: ["მთავარი კომპანიის შესახებ", "The essentials about the company"],
+    title: ["მთავარი ინფორმაცია კომპანიის შესახებ", "The essentials about the company"],
     text: ["ვინ ვართ, რას ვთავაზობთ და როგორ ვსაუბრობთ ამაზე.", "Who we are, what we offer and how we talk about it."],
   },
   {
