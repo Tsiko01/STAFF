@@ -27,6 +27,42 @@ export type InternClient = {
   created_at: Timestamp
 }
 
+export type NotificationKind =
+  | "intern_reminder"
+  | "intern_expired"
+  | "intern_decision_needed"
+  | "intern_kept"
+
+/** Created by the database (run_intern_automation / decide_intern), never by the app. */
+export type AppNotification = {
+  id: string
+  user_id: string
+  kind: NotificationKind
+  title: string
+  body: string
+  link: string | null
+  dedupe_key: string
+  read_at: Timestamp | null
+  created_at: Timestamp
+}
+
+export type InternTrialStatus = "active" | "qualified" | "not_qualified"
+
+/** Row of the public.intern_overview view (RLS applies: admins see every intern). */
+export type InternOverview = {
+  intern_id: string
+  full_name: string | null
+  email: string
+  started_at: Timestamp
+  ends_at: Timestamp
+  day: number
+  time_left: string
+  client_count: number
+  reminders_sent: number
+  last_reminder_at: Timestamp | null
+  status: InternTrialStatus
+}
+
 export type MessageCategory = {
   id: string
   name: string
@@ -130,13 +166,19 @@ export type Database = {
       payment_options: Table<PaymentOption, PaymentOptionInput>
       company_information: Table<CompanyInfo, CompanyInfoInput>
       intern_clients: Table<InternClient, InternClientInput, never>
+      notifications: Table<AppNotification, never, Pick<AppNotification, "read_at">>
     }
-    Views: { [_ in never]: never }
+    Views: {
+      intern_overview: { Row: InternOverview; Relationships: [] }
+    }
     Functions: {
       is_admin: { Args: never; Returns: boolean }
       is_staff_member: { Args: never; Returns: boolean }
       is_intern: { Args: never; Returns: boolean }
       current_app_role: { Args: never; Returns: AppRole }
+      intern_trial_active: { Args: never; Returns: boolean }
+      run_intern_automation: { Args: never; Returns: number }
+      decide_intern: { Args: { p_intern: string; p_keep: boolean }; Returns: AppRole }
     }
     Enums: { app_role: AppRole }
     CompositeTypes: { [_ in never]: never }

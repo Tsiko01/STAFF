@@ -36,10 +36,18 @@ export function useRealtimeSync(userId: string | undefined) {
 
     channel.on("postgres_changes", { event: "*", schema: "public", table: "intern_clients" }, () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.intern_clients })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
+    })
+
+    // New reminders / decision notices show up in the bell straight away.
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications(userId) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
     })
 
     channel.on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, (payload) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.profiles })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
       const changedId =
         (payload.new as { id?: string } | null)?.id ?? (payload.old as { id?: string } | null)?.id
       if (changedId === userId) {

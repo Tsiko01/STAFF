@@ -1,62 +1,18 @@
-import { useEffect } from "react"
 import { CheckCircle2, Hourglass, TimerOff, UserPlus } from "lucide-react"
 import { Link } from "react-router"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { useInternClients } from "@/lib/data"
-import { tr, useT } from "@/lib/i18n"
+import { useT } from "@/lib/i18n"
 import {
   CLIENTS_REQUIRED,
   INTERN_DAYS,
   formatCountdown,
   internshipStatus,
-  splitDuration,
   useNow,
 } from "@/lib/internship"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/providers/auth-provider"
-
-const REMINDER_KEY = "lumen.internReminder"
-
-function todayKey() {
-  const d = new Date()
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
-}
-
-/**
- * Once per calendar day (and again if the app stays open past midnight), remind
- * an intern who hasn't brought in a client yet.
- */
-function useDailyReminder(userId: string | undefined, due: boolean, day: number, remainingMs: number) {
-  const today = todayKey()
-  useEffect(() => {
-    if (!userId || !due) return
-    const key = `${REMINDER_KEY}.${userId}`
-    try {
-      if (localStorage.getItem(key) === today) return
-      localStorage.setItem(key, today)
-    } catch {
-      // Storage blocked: the reminder simply shows on every visit.
-    }
-    const { days } = splitDuration(remainingMs)
-    toast.warning(
-      tr(
-        `დღე ${day}/${INTERN_DAYS}: კლიენტი ჯერ არ მოგიყვანიათ`,
-        `Day ${day}/${INTERN_DAYS}: you haven't brought in a client yet`
-      ),
-      {
-        description: tr(
-          `სტაჟირების გასაგრძელებლად ${INTERN_DAYS} დღეში სულ მცირე ${CLIENTS_REQUIRED} კლიენტი უნდა მოიყვანოთ. დარჩენილია ${days > 0 ? `${days} დღე` : "1 დღეზე ნაკლები"}.`,
-          `To continue your internship, bring in at least ${CLIENTS_REQUIRED} client within ${INTERN_DAYS} days. ${days > 0 ? `${days} ${days === 1 ? "day" : "days"}` : "Less than 1 day"} left.`
-        ),
-        duration: 20_000,
-      }
-    )
-    // remainingMs changes every second; only the day matters here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, due, day, today])
-}
 
 /** Countdown strip shown on every page while the user is an intern. */
 export function InternBanner() {
@@ -66,12 +22,6 @@ export function InternBanner() {
   const t = useT()
 
   const status = profile && isIntern ? internshipStatus(profile, clients.data ?? [], now) : null
-  useDailyReminder(
-    profile?.id,
-    Boolean(status && !status.expired && !status.qualified && clients.isSuccess),
-    status?.day ?? 0,
-    status?.remainingMs ?? 0
-  )
 
   if (!status) return null
 

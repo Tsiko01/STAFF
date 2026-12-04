@@ -3,11 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { tr } from "@/lib/i18n"
 import { supabase } from "@/lib/supabase"
 import type {
+  AppNotification,
   AppRole,
   CompanyInfo,
   Database,
   InternClient,
   InternClientInput,
+  InternOverview,
   MessageCategory,
   MessageTemplate,
   PaymentOption,
@@ -33,6 +35,8 @@ export const queryKeys = {
   payment_options: ["payment_options"] as const,
   company_information: ["company_information"] as const,
   intern_clients: ["intern_clients"] as const,
+  intern_overview: ["intern_overview"] as const,
+  notifications: (userId: string | undefined) => ["notifications", userId] as const,
 }
 
 // -----------------------------------------------------------------------------
@@ -147,6 +151,37 @@ export function useInternClients(enabled = true) {
   })
 }
 
+/** Server-side trial status (reminders sent etc.). Admins see every intern. */
+export function useInternOverview(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.intern_overview,
+    enabled,
+    queryFn: async (): Promise<InternOverview[]> => {
+      const { data, error } = await supabase.from("intern_overview").select("*")
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+/** The signed-in user's latest notifications (RLS: only their own). */
+export function useNotifications(userId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.notifications(userId),
+    enabled: Boolean(userId),
+    queryFn: async (): Promise<AppNotification[]> => {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("*")
+        .eq("user_id", userId!)
+        .order("created_at", { ascending: false })
+        .limit(30)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 // -----------------------------------------------------------------------------
 // Mutations
 // -----------------------------------------------------------------------------
@@ -231,6 +266,41 @@ export function useDeleteInternClient() {
       if (count === 0) throw new Error(tr("ეს ჩანაწერი აღარ არსებობს, ან მისი წაშლის უფლება არ გაქვთ.", "This entry no longer exists, or you don't have permission to delete it."))
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.intern_clients }),
+  })
+}
+
+export function useMarkNotificationsRead(userId: string | undefined) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    /** Pass ids to mark specific notifications, or nothing to mark all. */
+    mutationFn: async (ids?: string[]) => {
+      let query = supabase
+        .from("notifications")
+        .update({ read_at: new Date().toISOString() })
+        .eq("user_id", userId!)
+        .is("read_at", null)
+      if (ids) query = query.in("id", ids)
+      const { error } = await query
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.notifications(userId) }),
+  })
+}
+
+/** Keep (→ staff) or remove (→ pending) an intern whose 7 days are over. Rules are enforced by the database. */
+export function useDecideIntern() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, keep }: { id: string; keep: boolean }) => {
+      const { error } = await supabase.rpc("decide_intern", { p_intern: id, p_keep: keep })
+      if (error) throw error
+    },
+    onSuccess: (_data, { id }) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.profiles })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.profile(id) })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] })
+    },
   })
 }
 

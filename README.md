@@ -22,10 +22,16 @@ Supabase (Google OAuth, Postgres, Row Level Security, Realtime)
   To give every new sign-up instant staff access instead, run once in the SQL Editor:
   `alter table public.profiles alter column role set default 'staff';`
 - **Interns:** when an admin gives someone the intern role, a 7-day countdown starts automatically
-  (set by the database). The intern sees it on every page, gets a reminder once a day while they
-  haven't logged a client, and records clients under **My internship**. When the 7 days are up,
-  **Admin Panel → Interns** offers **Keep in business** (→ staff, only if they brought ≥ 1 client
-  during the 7 days) or **Remove from business** (→ no access).
+  (set by the database). The intern sees it on every page and records clients under **My
+  internship** (the database only accepts clients during the 7 days). Everything else is automated
+  by the database function `run_intern_automation()`, which `pg_cron` runs every 15 minutes:
+  - each trial day without a client, the intern gets a reminder (bell icon + pop-up);
+  - when the 7 days are up, the intern is told, and every admin gets a "decision needed" notice.
+
+  **Admin Panel → Interns** shows each intern's countdown, clients, reminders sent and status. After
+  the 7 days it offers **Keep in business** (→ staff, only if they brought ≥ 1 client during the 7
+  days) or **Remove from business** (→ no access). Both go through `decide_intern()`, which checks
+  these rules in the database. In Supabase, the `intern_overview` view shows the same status.
 - Permissions are enforced **in the database** (RLS policies, column privileges and a trigger), not
   just by hiding buttons. Users can't change their own role, and there is always at least one admin.
 - Only the publishable (anon) key is used in the browser. Never put a `service_role` / secret key in
@@ -61,6 +67,11 @@ order**. For each one: open the file, copy everything, paste it into the SQL Edi
 1. `supabase/migrations/20261204000000_lumen_schema.sql`: tables, roles, security rules
 2. `supabase/migrations/20261204000100_lumen_sample_content.sql`: sample Georgian content (optional but useful)
 3. `supabase/migrations/20261204000200_intern_role.sql`: intern role, 7-day trial and client tracking
+4. `supabase/migrations/20261204000300_intern_automation.sql`: notifications, daily reminders,
+   expiry notices and the Keep / Remove rules. It enables `pg_cron` and schedules the job
+   `lumen-intern-automation`. Check it under **Integrations → Cron** (or run
+   `select * from cron.job;`). If pg_cron can't be enabled, reminders are still created whenever an
+   intern or admin opens the app.
 
 Or with the Supabase CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 

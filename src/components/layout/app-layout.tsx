@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router"
 import { LanguageToggle } from "@/components/i18n/language-toggle"
 import { InternBanner } from "@/components/internship/intern-banner"
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { NotificationBell } from "@/components/notifications/notification-bell"
 import { PAGE_TITLES } from "@/components/layout/nav-items"
 import { UserAvatar } from "@/components/layout/user-avatar"
 import { Separator } from "@/components/ui/separator"
@@ -33,8 +34,9 @@ export function AppLayout() {
           <SidebarTrigger className="-ml-1.5" />
           <Separator orientation="vertical" className="h-5!" />
           <span className="truncate text-sm font-medium text-muted-foreground">{title}</span>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <LanguageToggle />
+            <NotificationBell />
             <UserAvatar profile={profile} className="size-8 md:hidden" />
           </div>
         </header>
