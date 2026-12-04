@@ -1,14 +1,17 @@
 import { ChartNoAxesCombined, Handshake, Send, Target, TrendingUp, Users } from "lucide-react"
 
-const UPCOMING = [
-  { icon: Send, label: "დაკავშირებული კლიენტები" },
-  { icon: Handshake, label: "LUMEN-ში მოყვანილი კლიენტები" },
-  { icon: Target, label: "წარმატებული გარიგებები" },
-  { icon: TrendingUp, label: "თვიური შედეგები" },
-  { icon: Users, label: "გუნდის აქტივობა" },
+import { useT, type Text } from "@/lib/i18n"
+
+const UPCOMING: { icon: typeof Send; label: Text }[] = [
+  { icon: Send, label: ["დაკავშირებული კლიენტები", "Clients contacted"] },
+  { icon: Handshake, label: ["LUMEN-ში მოყვანილი კლიენტები", "Clients brought to LUMEN"] },
+  { icon: Target, label: ["წარმატებული გარიგებები", "Successful deals"] },
+  { icon: TrendingUp, label: ["თვიური შედეგები", "Monthly results"] },
+  { icon: Users, label: ["გუნდის აქტივობა", "Team activity"] },
 ]
 
 export function AnalyticsPage() {
+  const t = useT()
   return (
     <div className="flex min-h-[calc(100svh-12rem)] items-center justify-center">
       <section className="relative w-full max-w-2xl overflow-hidden rounded-3xl border bg-card px-6 py-14 text-center sm:px-14 sm:py-20">
@@ -24,22 +27,24 @@ export function AnalyticsPage() {
           </div>
 
           <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-            ანალიტიკა
+            {t("ანალიტიკა", "Analytics")}
           </p>
-          <h1 className="mt-3 font-display text-5xl tracking-tight sm:text-6xl">მალე</h1>
+          <h1 className="mt-3 font-display text-5xl tracking-tight sm:text-6xl">{t("მალე", "Coming soon")}</h1>
           <p className="mx-auto mt-4 max-w-md text-[0.95rem] leading-relaxed text-muted-foreground">
-            ამ განყოფილებაზე ახლა ვმუშაობთ. მალე აქედან შეძლებთ თვალი ადევნოთ თქვენს შედეგებს,
-            მოზიდულ კლიენტებსა და აქტივობას.
+            {t(
+              "ამ განყოფილებაზე ახლა ვმუშაობთ. მალე აქედან შეძლებთ თვალი ადევნოთ თქვენს შედეგებს, მოზიდულ კლიენტებსა და აქტივობას.",
+              "We're working on this section right now. Soon you'll be able to track your results, the clients you bring in and your activity from here."
+            )}
           </p>
 
-          <ul className="mt-10 flex flex-wrap justify-center gap-2" aria-label="დაგეგმილი ფუნქციები">
+          <ul className="mt-10 flex flex-wrap justify-center gap-2" aria-label={t("დაგეგმილი ფუნქციები", "Planned features")}>
             {UPCOMING.map(({ icon: Icon, label }) => (
               <li
-                key={label}
+                key={label[1]}
                 className="flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1.5 text-xs font-medium text-muted-foreground"
               >
                 <Icon className="size-3.5" />
-                {label}
+                {t(...label)}
               </li>
             ))}
           </ul>

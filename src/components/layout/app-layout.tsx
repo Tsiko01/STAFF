@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from "react-router"
 
+import { LanguageToggle } from "@/components/i18n/language-toggle"
 import { InternBanner } from "@/components/internship/intern-banner"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { PAGE_TITLES } from "@/components/layout/nav-items"
@@ -7,6 +8,7 @@ import { UserAvatar } from "@/components/layout/user-avatar"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { useRealtimeSync } from "@/hooks/use-realtime-sync"
+import { useT } from "@/lib/i18n"
 import { useAuth } from "@/providers/auth-provider"
 
 function readSidebarCookie() {
@@ -17,10 +19,11 @@ function readSidebarCookie() {
 export function AppLayout() {
   const { pathname } = useLocation()
   const { profile } = useAuth()
+  const t = useT()
   useRealtimeSync(profile?.id)
 
   const section = `/${pathname.split("/")[1] ?? ""}`
-  const title = PAGE_TITLES[section] ?? "LUMEN"
+  const title = PAGE_TITLES[section] ? t(...PAGE_TITLES[section]) : "LUMEN"
 
   return (
     <SidebarProvider defaultOpen={readSidebarCookie()}>
@@ -30,8 +33,9 @@ export function AppLayout() {
           <SidebarTrigger className="-ml-1.5" />
           <Separator orientation="vertical" className="h-5!" />
           <span className="truncate text-sm font-medium text-muted-foreground">{title}</span>
-          <div className="ml-auto md:hidden">
-            <UserAvatar profile={profile} className="size-8" />
+          <div className="ml-auto flex items-center gap-3">
+            <LanguageToggle />
+            <UserAvatar profile={profile} className="size-8 md:hidden" />
           </div>
         </header>
         <InternBanner />

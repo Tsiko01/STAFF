@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { useInternClients } from "@/lib/data"
+import { tr, useT } from "@/lib/i18n"
 import {
   CLIENTS_REQUIRED,
   INTERN_DAYS,
@@ -39,10 +40,19 @@ function useDailyReminder(userId: string | undefined, due: boolean, day: number,
       // Storage blocked: the reminder simply shows on every visit.
     }
     const { days } = splitDuration(remainingMs)
-    toast.warning(`დღე ${day}/${INTERN_DAYS}: კლიენტი ჯერ არ მოგიყვანიათ`, {
-      description: `სტაჟირების გასაგრძელებლად ${INTERN_DAYS} დღეში სულ მცირე ${CLIENTS_REQUIRED} კლიენტი უნდა მოიყვანოთ. დარჩენილია ${days > 0 ? `${days} დღე` : "1 დღეზე ნაკლები"}.`,
-      duration: 20_000,
-    })
+    toast.warning(
+      tr(
+        `დღე ${day}/${INTERN_DAYS}: კლიენტი ჯერ არ მოგიყვანიათ`,
+        `Day ${day}/${INTERN_DAYS}: you haven't brought in a client yet`
+      ),
+      {
+        description: tr(
+          `სტაჟირების გასაგრძელებლად ${INTERN_DAYS} დღეში სულ მცირე ${CLIENTS_REQUIRED} კლიენტი უნდა მოიყვანოთ. დარჩენილია ${days > 0 ? `${days} დღე` : "1 დღეზე ნაკლები"}.`,
+          `To continue your internship, bring in at least ${CLIENTS_REQUIRED} client within ${INTERN_DAYS} days. ${days > 0 ? `${days} ${days === 1 ? "day" : "days"}` : "Less than 1 day"} left.`
+        ),
+        duration: 20_000,
+      }
+    )
     // remainingMs changes every second; only the day matters here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, due, day, today])
@@ -53,6 +63,7 @@ export function InternBanner() {
   const { profile, isIntern } = useAuth()
   const clients = useInternClients(isIntern)
   const now = useNow()
+  const t = useT()
 
   const status = profile && isIntern ? internshipStatus(profile, clients.data ?? [], now) : null
   useDailyReminder(
@@ -77,10 +88,13 @@ export function InternBanner() {
           <>
             <TimerOff className="size-4 shrink-0 text-muted-foreground" />
             <p className="font-medium">
-              სტაჟირების {INTERN_DAYS} დღე დასრულდა — ადმინისტრატორი მიიღებს გადაწყვეტილებას.
+              {t(
+                `სტაჟირების ${INTERN_DAYS} დღე დასრულდა — ადმინისტრატორი მიიღებს გადაწყვეტილებას.`,
+                `Your ${INTERN_DAYS}-day internship has ended — an administrator will make a decision.`
+              )}
             </p>
             <span className="text-muted-foreground">
-              მოყვანილი კლიენტები: {status.clientCount}
+              {t("მოყვანილი კლიენტები", "Clients brought in")}: {status.clientCount}
             </span>
           </>
         ) : (
@@ -91,20 +105,29 @@ export function InternBanner() {
               <Hourglass className="size-4 shrink-0 text-lumen-strong" />
             )}
             <p className="font-medium">
-              სტაჟირება · დღე {status.day}/{INTERN_DAYS}
+              {t("სტაჟირება · დღე", "Internship · Day")} {status.day}/{INTERN_DAYS}
             </p>
-            <p className="font-mono text-[0.85rem] font-semibold tabular-nums" aria-label="დარჩენილი დრო">
+            <p
+              className="font-mono text-[0.85rem] font-semibold tabular-nums"
+              aria-label={t("დარჩენილი დრო", "Time remaining")}
+            >
               {formatCountdown(status.remainingMs)}
             </p>
             <span className={status.qualified ? "text-emerald-800" : "text-muted-foreground"}>
               {status.qualified
-                ? `პირობა შესრულებულია · კლიენტები: ${status.clientCount}`
-                : `კლიენტები: ${status.clientCount}/${CLIENTS_REQUIRED}`}
+                ? t(
+                    `პირობა შესრულებულია · კლიენტები: ${status.clientCount}`,
+                    `Requirement met · Clients: ${status.clientCount}`
+                  )
+                : t(
+                    `კლიენტები: ${status.clientCount}/${CLIENTS_REQUIRED}`,
+                    `Clients: ${status.clientCount}/${CLIENTS_REQUIRED}`
+                  )}
             </span>
             <Button asChild size="sm" variant={status.qualified ? "outline" : "default"} className="ml-auto h-7">
               <Link to="/internship">
                 <UserPlus data-icon="inline-start" />
-                კლიენტის დამატება
+                {t("კლიენტის დამატება", "Add client")}
               </Link>
             </Button>
           </>

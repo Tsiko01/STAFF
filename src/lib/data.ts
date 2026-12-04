@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { tr } from "@/lib/i18n"
 import { supabase } from "@/lib/supabase"
 import type {
   AppRole,
@@ -176,7 +177,7 @@ export function useDeleteRow(table: ContentTable) {
         .delete({ count: "exact" })
         .eq("id", id)
       if (error) throw error
-      if (count === 0) throw new Error("ეს ჩანაწერი აღარ არსებობს, ან მისი წაშლის უფლება არ გაქვთ.")
+      if (count === 0) throw new Error(tr("ეს ჩანაწერი აღარ არსებობს, ან მისი წაშლის უფლება არ გაქვთ.", "This entry no longer exists, or you don't have permission to delete it."))
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys[table] })
@@ -198,7 +199,7 @@ export function useUpdateRole() {
         .eq("id", id)
         .select("id")
       if (error) throw error
-      if (!data?.length) throw new Error("ამ როლის შეცვლის უფლება არ გაქვთ.")
+      if (!data?.length) throw new Error(tr("ამ როლის შეცვლის უფლება არ გაქვთ.", "You don't have permission to change this role."))
     },
     onSuccess: (_data, { id }) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.profiles })
@@ -227,7 +228,7 @@ export function useDeleteInternClient() {
         .delete({ count: "exact" })
         .eq("id", id)
       if (error) throw error
-      if (count === 0) throw new Error("ეს ჩანაწერი აღარ არსებობს, ან მისი წაშლის უფლება არ გაქვთ.")
+      if (count === 0) throw new Error(tr("ეს ჩანაწერი აღარ არსებობს, ან მისი წაშლის უფლება არ გაქვთ.", "This entry no longer exists, or you don't have permission to delete it."))
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.intern_clients }),
   })

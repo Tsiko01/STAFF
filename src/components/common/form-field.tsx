@@ -1,4 +1,5 @@
 import { Label } from "@/components/ui/label"
+import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 export function FormField({
@@ -18,11 +19,12 @@ export function FormField({
   className?: string
   children: React.ReactNode
 }) {
+  const t = useT()
   return (
     <div className={cn("grid content-start gap-1.5", className)}>
       <Label htmlFor={htmlFor} className="block text-[0.8rem] leading-snug font-semibold">
         {label}
-        {optional ? <span className="ml-1 font-normal text-muted-foreground">(არასავალდებულო)</span> : null}
+        {optional ? <span className="ml-1 font-normal text-muted-foreground">({t("არასავალდებულო", "optional")})</span> : null}
       </Label>
       {children}
       {error ? (

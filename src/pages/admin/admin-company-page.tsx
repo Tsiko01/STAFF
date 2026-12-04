@@ -28,43 +28,47 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { useCompanyInfo, useDeleteRow, useSaveRow } from "@/lib/data"
 import { errorMessage } from "@/lib/format"
+import { useT, type Text } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import type { CompanyInfo, CompanySection } from "@/types/database"
 
 const SECTIONS: {
   value: CompanySection
-  title: string
-  description: string
+  title: Text
+  description: Text
   usesIcon: boolean
-  addLabel: string
+  addLabel: Text
 }[] = [
   {
     value: "about",
-    title: "კომპანიის შესახებ",
-    description: "მთავარი შესავალი ტექსტი გვერდზე „LUMEN-ის შესახებ“.",
+    title: ["კომპანიის შესახებ", "About the company"],
+    description: ["მთავარი შესავალი ტექსტი გვერდზე „LUMEN-ის შესახებ“.", 'The main intro text on the "About LUMEN" page.'],
     usesIcon: false,
-    addLabel: "ტექსტის დამატება",
+    addLabel: ["ტექსტის დამატება", "Add text"],
   },
   {
     value: "mission",
-    title: "მისია",
-    description: "ჩანს გამოკვეთილ ბარათად შესავალი ტექსტის გვერდით.",
+    title: ["მისია", "Mission"],
+    description: ["ჩანს გამოკვეთილ ბარათად შესავალი ტექსტის გვერდით.", "Shown as a highlighted card next to the intro text."],
     usesIcon: false,
-    addLabel: "მისიის დამატება",
+    addLabel: ["მისიის დამატება", "Add mission"],
   },
   {
     value: "value",
-    title: "ფასეულობები",
-    description: "მოკლე ბარათები იმაზე, რის მომხრეცაა LUMEN.",
+    title: ["ფასეულობები", "Values"],
+    description: ["მოკლე ბარათები იმაზე, რის მომხრეცაა LUMEN.", "Short cards about what LUMEN stands for."],
     usesIcon: true,
-    addLabel: "ფასეულობის დამატება",
+    addLabel: ["ფასეულობის დამატება", "Add value"],
   },
   {
     value: "service",
-    title: "სერვისები",
-    description: "რას გთავაზობთ LUMEN. რა შედის, ჩამოწერეთ ხაზებით, რომლებიც „- “ სიმბოლოთი იწყება.",
+    title: ["სერვისები", "Services"],
+    description: [
+      "რას გთავაზობთ LUMEN. რა შედის, ჩამოწერეთ ხაზებით, რომლებიც „- “ სიმბოლოთი იწყება.",
+      'What LUMEN offers. List what\'s included on lines starting with "- ".',
+    ],
     usesIcon: true,
-    addLabel: "სერვისის დამატება",
+    addLabel: ["სერვისის დამატება", "Add service"],
   },
 ]
 
@@ -84,6 +88,7 @@ function CompanyInfoDialog({
   onClose: () => void
 }) {
   const save = useSaveRow("company_information")
+  const t = useT()
   const item = state.open ? state.item : null
   const [form, setForm] = useState<InfoForm>({
     section: defaultSection,
@@ -117,9 +122,9 @@ function CompanyInfoDialog({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     const next: typeof errors = {}
-    if (!form.title.trim()) next.title = "დაამატეთ სათაური."
-    else if (form.title.trim().length > 160) next.title = "გამოიყენეთ მაქსიმუმ 160 სიმბოლო."
-    if (form.content.length > 5000) next.content = "გამოიყენეთ მაქსიმუმ 5 000 სიმბოლო."
+    if (!form.title.trim()) next.title = t("დაამატეთ სათაური.", "Add a title.")
+    else if (form.title.trim().length > 160) next.title = t("გამოიყენეთ მაქსიმუმ 160 სიმბოლო.", "Use at most 160 characters.")
+    if (form.content.length > 5000) next.content = t("გამოიყენეთ მაქსიმუმ 5 000 სიმბოლო.", "Use at most 5,000 characters.")
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -134,12 +139,20 @@ function CompanyInfoDialog({
           sort_order: Number.parseInt(form.sortOrder, 10) || 0,
         },
       })
-      toast.success(item ? "კომპანიის ინფორმაცია განახლდა" : "კომპანიის ინფორმაცია დაემატა", {
-        description: "ცვლილებები უკვე ჩანს გვერდზე „LUMEN-ის შესახებ“.",
-      })
+      toast.success(
+        item
+          ? t("კომპანიის ინფორმაცია განახლდა", "Company information updated")
+          : t("კომპანიის ინფორმაცია დაემატა", "Company information added"),
+        {
+          description: t(
+            "ცვლილებები უკვე ჩანს გვერდზე „LUMEN-ის შესახებ“.",
+            'Changes are already visible on the "About LUMEN" page.'
+          ),
+        }
+      )
       onClose()
     } catch (err) {
-      toast.error("შენახვა ვერ მოხერხდა", { description: errorMessage(err) })
+      toast.error(t("შენახვა ვერ მოხერხდა", "Couldn't save"), { description: errorMessage(err) })
     }
   }
 
@@ -148,12 +161,16 @@ function CompanyInfoDialog({
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
         <form onSubmit={handleSubmit} className="grid gap-5">
           <DialogHeader>
-            <DialogTitle>{item ? "კომპანიის ინფორმაციის რედაქტირება" : `ახალი ჩანაწერი: ${meta.title}`}</DialogTitle>
-            <DialogDescription>{meta.description}</DialogDescription>
+            <DialogTitle>
+              {item
+                ? t("კომპანიის ინფორმაციის რედაქტირება", "Edit company information")
+                : `${t("ახალი ჩანაწერი", "New entry")}: ${t(...meta.title)}`}
+            </DialogTitle>
+            <DialogDescription>{t(...meta.description)}</DialogDescription>
           </DialogHeader>
 
           <div className={cn("grid gap-4", meta.usesIcon ? "sm:grid-cols-[1fr_1fr_10rem]" : "sm:grid-cols-[1fr_12rem]")}>
-            <FormField label="განყოფილება" htmlFor="info-section">
+            <FormField label={t("განყოფილება", "Section")} htmlFor="info-section">
               <Select value={form.section} onValueChange={(v) => set("section", v as CompanySection)}>
                 <SelectTrigger id="info-section" className="w-full">
                   <SelectValue />
@@ -161,14 +178,14 @@ function CompanyInfoDialog({
                 <SelectContent>
                   {SECTIONS.map((s) => (
                     <SelectItem key={s.value} value={s.value}>
-                      {s.title}
+                      {t(...s.title)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </FormField>
             {meta.usesIcon ? (
-              <FormField label="ხატულა" htmlFor="info-icon">
+              <FormField label={t("ხატულა", "Icon")} htmlFor="info-icon">
                 <Select value={form.icon} onValueChange={(v) => set("icon", v)}>
                   <SelectTrigger id="info-icon" className="w-full">
                     <SelectValue />
@@ -177,14 +194,14 @@ function CompanyInfoDialog({
                     {Object.entries(COMPANY_ICONS).map(([name, Icon]) => (
                       <SelectItem key={name} value={name}>
                         <Icon />
-                        <span>{ICON_LABELS[name] ?? name}</span>
+                        <span>{ICON_LABELS[name] ? t(...ICON_LABELS[name]) : name}</span>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </FormField>
             ) : null}
-            <FormField label="რიგითობა" htmlFor="info-order">
+            <FormField label={t("რიგითობა", "Order")} htmlFor="info-order">
               <Input
                 id="info-order"
                 type="number"
@@ -195,22 +212,25 @@ function CompanyInfoDialog({
             </FormField>
           </div>
 
-          <FormField label="სათაური" htmlFor="info-title" error={errors.title}>
+          <FormField label={t("სათაური", "Title")} htmlFor="info-title" error={errors.title}>
             <Input
               id="info-title"
               value={form.title}
               onChange={(e) => set("title", e.target.value)}
-              placeholder="მაგ. ვებსაიტების დამზადება"
+              placeholder={t("მაგ. ვებსაიტების დამზადება", "e.g. Website development")}
               maxLength={160}
               aria-invalid={Boolean(errors.title)}
             />
           </FormField>
 
           <FormField
-            label="ტექსტი"
+            label={t("ტექსტი", "Text")}
             htmlFor="info-content"
             error={errors.content}
-            hint="აბზაცებს შორის დატოვეთ ცარიელი ხაზი. ჩამონათვალისთვის ხაზი დაიწყეთ „- “ სიმბოლოთი."
+            hint={t(
+              "აბზაცებს შორის დატოვეთ ცარიელი ხაზი. ჩამონათვალისთვის ხაზი დაიწყეთ „- “ სიმბოლოთი.",
+              'Leave a blank line between paragraphs. For a list, start each line with "- ".'
+            )}
           >
             <Textarea
               id="info-content"
@@ -223,11 +243,11 @@ function CompanyInfoDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-              გაუქმება
+              {t("გაუქმება", "Cancel")}
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
-              {item ? "ცვლილებების შენახვა" : "დამატება"}
+              {item ? t("ცვლილებების შენახვა", "Save changes") : t("დამატება", "Add")}
             </Button>
           </DialogFooter>
         </form>
@@ -242,6 +262,7 @@ export function AdminCompanyPage() {
   const [editor, setEditor] = useState<EditorState<CompanyInfo>>({ open: false })
   const [newSection, setNewSection] = useState<CompanySection>("about")
   const [toDelete, setToDelete] = useState<CompanyInfo | null>(null)
+  const t = useT()
 
   const bySection = useMemo(() => {
     const map = new Map<CompanySection, CompanyInfo[]>()
@@ -264,9 +285,9 @@ export function AdminCompanyPage() {
     if (!toDelete) return
     try {
       await deleteInfo.mutateAsync(toDelete.id)
-      toast.success(`„${toDelete.title}“ წაიშალა`)
+      toast.success(t(`„${toDelete.title}“ წაიშალა`, `"${toDelete.title}" deleted`))
     } catch (err) {
-      toast.error("წაშლა ვერ მოხერხდა", { description: errorMessage(err) })
+      toast.error(t("წაშლა ვერ მოხერხდა", "Couldn't delete"), { description: errorMessage(err) })
       throw err
     }
   }
@@ -277,11 +298,18 @@ export function AdminCompanyPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 rounded-2xl border border-dashed bg-card/60 p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          აქ დამატებული ყველაფერი ჩანს გვერდზე <span className="font-medium text-foreground">„LUMEN-ის შესახებ“</span>.
+          {t(
+            <>
+              აქ დამატებული ყველაფერი ჩანს გვერდზე <span className="font-medium text-foreground">„LUMEN-ის შესახებ“</span>.
+            </>,
+            <>
+              Everything added here appears on the <span className="font-medium text-foreground">"About LUMEN"</span> page.
+            </>
+          )}
         </p>
         <Button asChild variant="outline" size="sm">
           <Link to="/">
-            გვერდის ნახვა
+            {t("გვერდის ნახვა", "View page")}
             <ExternalLink data-icon="inline-end" />
           </Link>
         </Button>
@@ -293,19 +321,19 @@ export function AdminCompanyPage() {
           return (
             <AdminCard
               key={section.value}
-              title={section.title}
-              description={section.description}
+              title={t(...section.title)}
+              description={t(...section.description)}
               actions={
                 <Button variant="outline" size="sm" onClick={() => openNew(section.value)}>
                   <Plus data-icon="inline-start" />
-                  {section.addLabel}
+                  {t(...section.addLabel)}
                 </Button>
               }
             >
               {info.isPending ? (
                 <ListSkeletonRows rows={2} />
               ) : !items.length ? (
-                <p className="px-6 py-8 text-center text-sm text-muted-foreground">აქ ჯერ არაფერია.</p>
+                <p className="px-6 py-8 text-center text-sm text-muted-foreground">{t("აქ ჯერ არაფერია.", "Nothing here yet.")}</p>
               ) : (
                 <ul className="divide-y">
                   {items.map((item) => {
@@ -349,8 +377,11 @@ export function AdminCompanyPage() {
       <ConfirmDialog
         open={Boolean(toDelete)}
         onOpenChange={(open) => !open && setToDelete(null)}
-        title={`წავშალოთ „${toDelete?.title ?? ""}“?`}
-        description="ეს წაიშლება გვერდიდან „LUMEN-ის შესახებ“. ამ მოქმედების გაუქმება შეუძლებელია."
+        title={t(`წავშალოთ „${toDelete?.title ?? ""}“?`, `Delete "${toDelete?.title ?? ""}"?`)}
+        description={t(
+          "ეს წაიშლება გვერდიდან „LUMEN-ის შესახებ“. ამ მოქმედების გაუქმება შეუძლებელია.",
+          'This will be removed from the "About LUMEN" page. This can\'t be undone.'
+        )}
         onConfirm={confirmDelete}
       />
     </div>

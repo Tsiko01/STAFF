@@ -26,32 +26,34 @@ import {
 } from "@/components/ui/table"
 import { useProfiles, useUpdateRole } from "@/lib/data"
 import { errorMessage, formatDate } from "@/lib/format"
+import { tr, useT, type Text } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/providers/auth-provider"
 import type { AppRole, Profile } from "@/types/database"
 
-const ROLE_META: Record<AppRole, { label: string; className: string; icon: typeof UserRound }> = {
-  admin: { label: "ადმინი", className: "border-lumen/50 bg-lumen-soft text-lumen-strong", icon: ShieldCheck },
-  staff: { label: "თანამშრომელი", className: "", icon: UserRound },
-  intern: { label: "სტაჟიორი", className: "border-sky-600/30 bg-sky-50 text-sky-800", icon: GraduationCap },
-  pending: { label: "მოლოდინში", className: "border-dashed text-muted-foreground", icon: Hourglass },
+const ROLE_META: Record<AppRole, { label: Text; className: string; icon: typeof UserRound }> = {
+  admin: { label: ["ადმინი", "Admin"], className: "border-lumen/50 bg-lumen-soft text-lumen-strong", icon: ShieldCheck },
+  staff: { label: ["თანამშრომელი", "Staff"], className: "", icon: UserRound },
+  intern: { label: ["სტაჟიორი", "Intern"], className: "border-sky-600/30 bg-sky-50 text-sky-800", icon: GraduationCap },
+  pending: { label: ["მოლოდინში", "Pending"], className: "border-dashed text-muted-foreground", icon: Hourglass },
 }
 
-const ROLE_OPTIONS: { value: AppRole; label: string; hint: string }[] = [
-  { value: "staff", label: "თანამშრომელი", hint: "ხედავს თანამშრომლების ყველა გვერდს" },
-  { value: "intern", label: "სტაჟიორი", hint: "7-დღიანი გამოსაცდელი ვადა, 1 კლიენტით" },
-  { value: "admin", label: "ადმინი", hint: "სრული წვდომა, ადმინ-პანელის ჩათვლით" },
-  { value: "pending", label: "წვდომის გარეშე", hint: "ელოდება დადასტურებას / წვდომა მოხსნილია" },
+const ROLE_OPTIONS: { value: AppRole; label: Text; hint: Text }[] = [
+  { value: "staff", label: ["თანამშრომელი", "Staff"], hint: ["ხედავს თანამშრომლების ყველა გვერდს", "Sees all staff pages"] },
+  { value: "intern", label: ["სტაჟიორი", "Intern"], hint: ["7-დღიანი გამოსაცდელი ვადა, 1 კლიენტით", "7-day trial, with 1 client"] },
+  { value: "admin", label: ["ადმინი", "Admin"], hint: ["სრული წვდომა, ადმინ-პანელის ჩათვლით", "Full access, including the admin panel"] },
+  { value: "pending", label: ["წვდომის გარეშე", "No access"], hint: ["ელოდება დადასტურებას / წვდომა მოხსნილია", "Awaiting approval / access removed"] },
 ]
 
 type FilterValue = "all" | AppRole
 
 function RoleBadge({ role }: { role: AppRole }) {
   const meta = ROLE_META[role]
+  const t = useT()
   return (
     <Badge variant="outline" className={cn("gap-1", meta.className)}>
       <meta.icon />
-      {meta.label}
+      {t(...meta.label)}
     </Badge>
   )
 }
@@ -62,37 +64,53 @@ function describeChange({ profile, role }: PendingChange) {
   const name = profile.full_name || profile.email
   if (role === "admin")
     return {
-      title: `${name} — დავნიშნოთ ადმინისტრატორად?`,
-      description:
+      title: tr(`${name} — დავნიშნოთ ადმინისტრატორად?`, `Make ${name} an administrator?`),
+      description: tr(
         "ადმინისტრატორებს შეუძლიათ შაბლონების, ფასებისა და კომპანიის ინფორმაციის რედაქტირება და ნებისმიერის როლის შეცვლა — თქვენის ჩათვლით.",
-      confirm: "ადმინად დანიშვნა",
+        "Administrators can edit templates, pricing and company information, and change anyone's role — including yours."
+      ),
+      confirm: tr("ადმინად დანიშვნა", "Make admin"),
     }
   if (profile.role === "admin")
     return {
-      title: `${name} — მოვხსნათ ადმინის უფლებები?`,
+      title: tr(`${name} — მოვხსნათ ადმინის უფლებები?`, `Remove admin rights from ${name}?`),
       description:
         role === "staff"
-          ? "თანამშრომლების გვერდებზე წვდომა დარჩება, მაგრამ ადმინ-პანელზე წვდომას დაკარგავს."
-          : "პლატფორმაზე წვდომას სრულად დაკარგავს, სანამ ვინმე ხელახლა არ დაადასტურებს.",
-      confirm: role === "staff" ? "თანამშრომლად შეცვლა" : "წვდომის მოხსნა",
+          ? tr(
+              "თანამშრომლების გვერდებზე წვდომა დარჩება, მაგრამ ადმინ-პანელზე წვდომას დაკარგავს.",
+              "They'll keep access to the staff pages but lose access to the admin panel."
+            )
+          : tr(
+              "პლატფორმაზე წვდომას სრულად დაკარგავს, სანამ ვინმე ხელახლა არ დაადასტურებს.",
+              "They'll lose all access to the platform until someone approves them again."
+            ),
+      confirm: role === "staff" ? tr("თანამშრომლად შეცვლა", "Change to staff") : tr("წვდომის მოხსნა", "Remove access"),
     }
   if (role === "intern")
     return {
-      title: `${name} — დავნიშნოთ სტაჟიორად?`,
-      description:
+      title: tr(`${name} — დავნიშნოთ სტაჟიორად?`, `Make ${name} an intern?`),
+      description: tr(
         "ავტომატურად დაიწყება 7-დღიანი ათვლა. ამ ვადაში სულ მცირე 1 კლიენტი უნდა მოიყვანოს; ვადის ბოლოს გადაწყვეტილებას „სტაჟიორები“ ჩანართში მიიღებთ.",
-      confirm: "სტაჟიორად დანიშვნა",
+        "A 7-day countdown starts automatically. They must bring in at least 1 client in that time; when it ends, you'll decide in the \"Interns\" tab."
+      ),
+      confirm: tr("სტაჟიორად დანიშვნა", "Make intern"),
     }
   if (role === "staff")
     return {
-      title: `${name} — დავნიშნოთ თანამშრომლად?`,
-      description: "სტაჟირების ათვლა შეწყდება და მიიღებს თანამშრომლის მუდმივ წვდომას.",
-      confirm: "თანამშრომლად დანიშვნა",
+      title: tr(`${name} — დავნიშნოთ თანამშრომლად?`, `Make ${name} a staff member?`),
+      description: tr(
+        "სტაჟირების ათვლა შეწყდება და მიიღებს თანამშრომლის მუდმივ წვდომას.",
+        "The internship countdown stops and they get permanent staff access."
+      ),
+      confirm: tr("თანამშრომლად დანიშვნა", "Make staff"),
     }
   return {
-    title: `${name} — მოვხსნათ წვდომა?`,
-    description: "სისტემაში შესული დარჩება, მაგრამ LUMEN-ის კონტენტს ვერ დაინახავს, სანამ ხელახლა არ დადასტურდება.",
-    confirm: "წვდომის მოხსნა",
+    title: tr(`${name} — მოვხსნათ წვდომა?`, `Remove access for ${name}?`),
+    description: tr(
+      "სისტემაში შესული დარჩება, მაგრამ LUMEN-ის კონტენტს ვერ დაინახავს, სანამ ხელახლა არ დადასტურდება.",
+      "They'll stay signed in but won't see any LUMEN content until they're approved again."
+    ),
+    confirm: tr("წვდომის მოხსნა", "Remove access"),
   }
 }
 
@@ -104,6 +122,7 @@ export function AdminStaffPage() {
   const [filter, setFilter] = useState<FilterValue>("all")
   const [pendingChange, setPendingChange] = useState<PendingChange | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const t = useT()
 
   const counts = useMemo(() => {
     const c: Record<AppRole, number> = { admin: 0, staff: 0, intern: 0, pending: 0 }
@@ -127,13 +146,16 @@ export function AdminStaffPage() {
       const name = profile.full_name || profile.email
       toast.success(
         role === "pending"
-          ? `${name}: წვდომა მოხსნილია`
+          ? t(`${name}: წვდომა მოხსნილია`, `${name}: access removed`)
           : profile.role === "pending"
-            ? `${name}: წვდომა დადასტურებულია`
-            : `${name} ახლა ${role === "admin" ? "ადმინია" : role === "intern" ? "სტაჟიორია" : "თანამშრომელია"}`
+            ? t(`${name}: წვდომა დადასტურებულია`, `${name}: access approved`)
+            : t(
+                `${name} ახლა ${role === "admin" ? "ადმინია" : role === "intern" ? "სტაჟიორია" : "თანამშრომელია"}`,
+                `${name} is now ${role === "admin" ? "an admin" : role === "intern" ? "an intern" : "a staff member"}`
+              )
       )
     } catch (err) {
-      toast.error("როლის შეცვლა ვერ მოხერხდა", { description: errorMessage(err) })
+      toast.error(t("როლის შეცვლა ვერ მოხერხდა", "Couldn't change role"), { description: errorMessage(err) })
       throw err
     } finally {
       setBusyId(null)
@@ -157,10 +179,10 @@ export function AdminStaffPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {(
           [
-            ["admin", "ადმინები"],
-            ["staff", "თანამშრომლები"],
-            ["intern", "სტაჟიორები"],
-            ["pending", "ელოდება დადასტურებას"],
+            ["admin", t("ადმინები", "Admins")],
+            ["staff", t("თანამშრომლები", "Staff")],
+            ["intern", t("სტაჟიორები", "Interns")],
+            ["pending", t("ელოდება დადასტურებას", "Awaiting approval")],
           ] as const
         ).map(([role, label]) => (
           <button
@@ -181,8 +203,11 @@ export function AdminStaffPage() {
       </div>
 
       <AdminCard
-        title="გუნდის წევრები"
-        description="ყველა, ვინც Google-ით შევიდა. ახლად დარეგისტრირებულები აქ ელოდებიან დადასტურებას."
+        title={t("გუნდის წევრები", "Team members")}
+        description={t(
+          "ყველა, ვინც Google-ით შევიდა. ახლად დარეგისტრირებულები აქ ელოდებიან დადასტურებას.",
+          "Everyone who has signed in with Google. New sign-ups wait here for approval."
+        )}
       >
         <div className="flex flex-col gap-2 border-b px-5 py-3 sm:flex-row sm:px-6">
           <div className="relative flex-1">
@@ -190,21 +215,21 @@ export function AdminStaffPage() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ძებნა სახელით ან ელფოსტით…"
+              placeholder={t("ძებნა სახელით ან ელფოსტით…", "Search by name or email…")}
               className="pl-9"
-              aria-label="გუნდის წევრების ძებნა"
+              aria-label={t("გუნდის წევრების ძებნა", "Search team members")}
             />
           </div>
           <Select value={filter} onValueChange={(v) => setFilter(v as FilterValue)}>
-            <SelectTrigger className="w-full sm:w-48" aria-label="ფილტრი როლის მიხედვით">
+            <SelectTrigger className="w-full sm:w-48" aria-label={t("ფილტრი როლის მიხედვით", "Filter by role")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">ყველა როლი</SelectItem>
-              <SelectItem value="admin">ადმინები</SelectItem>
-              <SelectItem value="staff">თანამშრომლები</SelectItem>
-              <SelectItem value="intern">სტაჟიორები</SelectItem>
-              <SelectItem value="pending">ელოდება დადასტურებას</SelectItem>
+              <SelectItem value="all">{t("ყველა როლი", "All roles")}</SelectItem>
+              <SelectItem value="admin">{t("ადმინები", "Admins")}</SelectItem>
+              <SelectItem value="staff">{t("თანამშრომლები", "Staff")}</SelectItem>
+              <SelectItem value="intern">{t("სტაჟიორები", "Interns")}</SelectItem>
+              <SelectItem value="pending">{t("ელოდება დადასტურებას", "Awaiting approval")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -214,19 +239,19 @@ export function AdminStaffPage() {
         ) : profiles.error ? (
           <ErrorState className="m-5 border-0" error={profiles.error} onRetry={() => void profiles.refetch()} />
         ) : !profiles.data.length ? (
-          <EmptyState className="m-5" icon={Users} title="გუნდის წევრები ჯერ არ არის" />
+          <EmptyState className="m-5" icon={Users} title={t("გუნდის წევრები ჯერ არ არის", "No team members yet")} />
         ) : !visible.length ? (
           <p className="px-6 py-10 text-center text-sm text-muted-foreground">
-            ამ ფილტრებს გუნდის წევრი არ შეესაბამება.
+            {t("ამ ფილტრებს გუნდის წევრი არ შეესაბამება.", "No team members match these filters.")}
           </p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-5 sm:pl-6">წევრი</TableHead>
-                <TableHead className="hidden md:table-cell">გაწევრიანდა</TableHead>
-                <TableHead className="hidden sm:table-cell">როლი</TableHead>
-                <TableHead className="w-64 pr-5 text-right sm:pr-6">წვდომა</TableHead>
+                <TableHead className="pl-5 sm:pl-6">{t("წევრი", "Member")}</TableHead>
+                <TableHead className="hidden md:table-cell">{t("გაწევრიანდა", "Joined")}</TableHead>
+                <TableHead className="hidden sm:table-cell">{t("როლი", "Role")}</TableHead>
+                <TableHead className="w-64 pr-5 text-right sm:pr-6">{t("წვდომა", "Access")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -240,10 +265,10 @@ export function AdminStaffPage() {
                         <UserAvatar profile={p} className="size-9" />
                         <div className="min-w-0">
                           <p className="flex items-center gap-2 truncate font-medium">
-                            <span className="truncate">{p.full_name || "უსახელო წევრი"}</span>
+                            <span className="truncate">{p.full_name || t("უსახელო წევრი", "Unnamed member")}</span>
                             {isMe ? (
                               <Badge variant="secondary" className="shrink-0">
-                                თქვენ
+                                {t("თქვენ", "You")}
                               </Badge>
                             ) : null}
                           </p>
@@ -262,7 +287,7 @@ export function AdminStaffPage() {
                         {p.role === "pending" ? (
                           <Button size="sm" onClick={() => requestRole(p, "staff")} disabled={busy}>
                             <Check data-icon="inline-start" />
-                            დადასტურება
+                            {t("დადასტურება", "Approve")}
                           </Button>
                         ) : null}
                         <Select
@@ -273,8 +298,8 @@ export function AdminStaffPage() {
                           <SelectTrigger
                             size="sm"
                             className="w-40"
-                            aria-label={`როლი: ${p.full_name || p.email}`}
-                            title={isMe ? "საკუთარი როლის შეცვლა შეუძლებელია" : undefined}
+                            aria-label={`${t("როლი", "Role")}: ${p.full_name || p.email}`}
+                            title={isMe ? t("საკუთარი როლის შეცვლა შეუძლებელია", "You can't change your own role") : undefined}
                           >
                             <SelectValue />
                           </SelectTrigger>
@@ -282,9 +307,9 @@ export function AdminStaffPage() {
                             {ROLE_OPTIONS.map((o) => (
                               <SelectItem key={o.value} value={o.value}>
                                 <span className="grid">
-                                  <span>{o.label}</span>
+                                  <span>{t(...o.label)}</span>
                                   <span className="text-xs text-muted-foreground in-data-[slot=select-value]:hidden">
-                                    {o.hint}
+                                    {t(...o.hint)}
                                   </span>
                                 </span>
                               </SelectItem>
@@ -302,8 +327,10 @@ export function AdminStaffPage() {
       </AdminCard>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        როლებს მონაცემთა ბაზა იცავს და არა მხოლოდ ეს ეკრანი. საკუთარი როლის შეცვლა შეუძლებელია,
-        ხოლო LUMEN-ს ყოველთვის ჰყავს სულ მცირე ერთი ადმინისტრატორი.
+        {t(
+          "როლებს მონაცემთა ბაზა იცავს და არა მხოლოდ ეს ეკრანი. საკუთარი როლის შეცვლა შეუძლებელია, ხოლო LUMEN-ს ყოველთვის ჰყავს სულ მცირე ერთი ადმინისტრატორი.",
+          "Roles are protected by the database, not just this screen. You can't change your own role, and LUMEN always keeps at least one administrator."
+        )}
       </p>
 
       <ConfirmDialog
@@ -311,7 +338,7 @@ export function AdminStaffPage() {
         onOpenChange={(open) => !open && setPendingChange(null)}
         title={change?.title ?? ""}
         description={change?.description ?? ""}
-        confirmLabel={change?.confirm ?? "დადასტურება"}
+        confirmLabel={change?.confirm ?? t("დადასტურება", "Confirm")}
         destructive={pendingChange?.role === "pending" || pendingChange?.profile.role === "admin"}
         onConfirm={() => pendingChange && applyRole(pendingChange.profile, pendingChange.role)}
       />

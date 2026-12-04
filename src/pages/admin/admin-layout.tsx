@@ -1,18 +1,20 @@
 import { Building2, ChartNoAxesCombined, GraduationCap, MessagesSquare, ShieldCheck, Users, Wallet } from "lucide-react"
 import { NavLink, Outlet } from "react-router"
 
+import { useT, type Text } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
-const ADMIN_TABS = [
-  { to: "/admin/templates", label: "შაბლონები", icon: MessagesSquare },
-  { to: "/admin/pricing", label: "ფასები", icon: Wallet },
-  { to: "/admin/staff", label: "თანამშრომლები და როლები", icon: Users },
-  { to: "/admin/interns", label: "სტაჟიორები", icon: GraduationCap },
-  { to: "/admin/company", label: "კომპანიის ინფორმაცია", icon: Building2 },
-  { to: "/admin/analytics", label: "ანალიტიკა", icon: ChartNoAxesCombined },
+const ADMIN_TABS: { to: string; label: Text; icon: typeof Wallet }[] = [
+  { to: "/admin/templates", label: ["შაბლონები", "Templates"], icon: MessagesSquare },
+  { to: "/admin/pricing", label: ["ფასები", "Pricing"], icon: Wallet },
+  { to: "/admin/staff", label: ["თანამშრომლები და როლები", "Staff & roles"], icon: Users },
+  { to: "/admin/interns", label: ["სტაჟიორები", "Interns"], icon: GraduationCap },
+  { to: "/admin/company", label: ["კომპანიის ინფორმაცია", "Company info"], icon: Building2 },
+  { to: "/admin/analytics", label: ["ანალიტიკა", "Analytics"], icon: ChartNoAxesCombined },
 ]
 
 export function AdminLayout() {
+  const t = useT()
   return (
     <div className="space-y-8">
       <header className="flex flex-col gap-6">
@@ -22,19 +24,22 @@ export function AdminLayout() {
           </span>
           <div className="space-y-1">
             <p className="text-xs font-semibold tracking-[0.18em] text-lumen-strong uppercase">
-              მხოლოდ ადმინისტრატორებისთვის
+              {t("მხოლოდ ადმინისტრატორებისთვის", "Administrators only")}
             </p>
             <h1 className="font-display text-4xl leading-none tracking-tight sm:text-[2.75rem]">
-              ადმინ-პანელი
+              {t("ადმინ-პანელი", "Admin panel")}
             </h1>
             <p className="pt-1 text-[0.95rem] text-muted-foreground">
-              მართეთ, რას ხედავს LUMEN-ის გუნდი. ცვლილებები ყველასთვის მაშინვე ჩანს.
+              {t(
+                "მართეთ, რას ხედავს LUMEN-ის გუნდი. ცვლილებები ყველასთვის მაშინვე ჩანს.",
+                "Manage what the LUMEN team sees. Changes are visible to everyone right away."
+              )}
             </p>
           </div>
         </div>
 
         <nav
-          aria-label="ადმინ-პანელის განყოფილებები"
+          aria-label={t("ადმინ-პანელის განყოფილებები", "Admin panel sections")}
           className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
         >
           <div className="inline-flex w-max gap-1 rounded-xl bg-secondary p-1">
@@ -50,7 +55,7 @@ export function AdminLayout() {
                 }
               >
                 <Icon className="size-4" />
-                {label}
+                {t(...label)}
               </NavLink>
             ))}
           </div>

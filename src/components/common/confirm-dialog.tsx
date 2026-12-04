@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/lib/i18n"
 
 /**
  * Confirmation for destructive or sensitive actions. Stays open while the
@@ -21,7 +22,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "წაშლა",
+  confirmLabel,
   destructive = true,
   onConfirm,
 }: {
@@ -33,6 +34,7 @@ export function ConfirmDialog({
   destructive?: boolean
   onConfirm: () => Promise<unknown> | unknown
 }) {
+  const t = useT()
   const [busy, setBusy] = useState(false)
 
   const handleConfirm = async () => {
@@ -55,14 +57,14 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>გაუქმება</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{t("გაუქმება", "Cancel")}</AlertDialogCancel>
           <Button
             variant={destructive ? "destructive" : "default"}
             onClick={handleConfirm}
             disabled={busy}
           >
             {busy ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
-            {confirmLabel}
+            {confirmLabel ?? t("წაშლა", "Delete")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

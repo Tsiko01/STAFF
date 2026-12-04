@@ -22,6 +22,8 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import type { Text } from "@/lib/i18n"
+
 export const COMPANY_ICONS: Record<string, LucideIcon> = {
   sparkles: Sparkles,
   globe: Globe,
@@ -45,28 +47,28 @@ export const COMPANY_ICONS: Record<string, LucideIcon> = {
   palette: Palette,
 }
 
-/** Georgian names shown in the admin icon picker. */
-export const ICON_LABELS: Record<string, string> = {
-  sparkles: "ნაპერწკლები",
-  globe: "გლობუსი",
-  "qr-code": "QR კოდი",
-  gem: "ძვირფასი ქვა",
-  handshake: "ხელის ჩამორთმევა",
-  "trending-up": "ზრდა",
-  target: "მიზანი",
-  heart: "გული",
-  "shield-check": "ფარი",
-  rocket: "რაკეტა",
-  users: "ადამიანები",
-  lightbulb: "ნათურა",
-  layout: "განლაგება",
-  languages: "ენები",
-  utensils: "დანა-ჩანგალი",
-  zap: "ელვა",
-  award: "ჯილდო",
-  compass: "კომპასი",
-  smartphone: "სმარტფონი",
-  palette: "პალიტრა",
+/** Names shown in the admin icon picker: [Georgian, English]. */
+export const ICON_LABELS: Record<string, Text> = {
+  sparkles: ["ნაპერწკლები", "Sparkles"],
+  globe: ["გლობუსი", "Globe"],
+  "qr-code": ["QR კოდი", "QR code"],
+  gem: ["ძვირფასი ქვა", "Gem"],
+  handshake: ["ხელის ჩამორთმევა", "Handshake"],
+  "trending-up": ["ზრდა", "Growth"],
+  target: ["მიზანი", "Target"],
+  heart: ["გული", "Heart"],
+  "shield-check": ["ფარი", "Shield"],
+  rocket: ["რაკეტა", "Rocket"],
+  users: ["ადამიანები", "People"],
+  lightbulb: ["ნათურა", "Light bulb"],
+  layout: ["განლაგება", "Layout"],
+  languages: ["ენები", "Languages"],
+  utensils: ["დანა-ჩანგალი", "Cutlery"],
+  zap: ["ელვა", "Lightning"],
+  award: ["ჯილდო", "Award"],
+  compass: ["კომპასი", "Compass"],
+  smartphone: ["სმარტფონი", "Smartphone"],
+  palette: ["პალიტრა", "Palette"],
 }
 
 export function iconFor(name: string | null | undefined, fallback: LucideIcon = Sparkles) {

@@ -9,19 +9,21 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCompanyInfo } from "@/lib/data"
 import { firstName } from "@/lib/format"
+import { tr, useT } from "@/lib/i18n"
 import { useAuth } from "@/providers/auth-provider"
 import type { CompanyInfo } from "@/types/database"
 
 function greeting() {
   const hour = new Date().getHours()
-  if (hour < 12) return "დილა მშვიდობისა"
-  if (hour < 18) return "გამარჯობა"
-  return "საღამო მშვიდობისა"
+  if (hour < 12) return tr("დილა მშვიდობისა", "Good morning")
+  if (hour < 18) return tr("გამარჯობა", "Good afternoon")
+  return tr("საღამო მშვიდობისა", "Good evening")
 }
 
 function WelcomeHero() {
   const { profile, isAdmin, isIntern } = useAuth()
   const name = firstName(profile?.full_name)
+  const t = useT()
 
   return (
     <section className="relative overflow-hidden rounded-3xl border bg-card px-6 py-8 shadow-[0_1px_2px_oklch(0.2_0.02_262/4%)] sm:px-10 sm:py-12">
@@ -38,19 +40,32 @@ function WelcomeHero() {
                 {name ? `, ${name}` : ""}
               </p>
               <p className="text-xs text-muted-foreground">
-                {isAdmin ? "ადმინისტრატორი" : isIntern ? "სტაჟიორი" : "LUMEN-ის გუნდი"}
+                {isAdmin
+                  ? t("ადმინისტრატორი", "Administrator")
+                  : isIntern
+                    ? t("სტაჟიორი", "Intern")
+                    : t("LUMEN-ის გუნდი", "LUMEN team")}
               </p>
             </div>
           </div>
           <h1 className="font-display text-5xl leading-[0.98] tracking-tight sm:text-6xl">
-            მოგესალმებით{" "}
-            <span className="whitespace-nowrap">
-              <span className="text-lumen-strong italic">LUMEN</span>-ში
-            </span>
+            {t(
+              <>
+                მოგესალმებით{" "}
+                <span className="whitespace-nowrap">
+                  <span className="text-lumen-strong italic">LUMEN</span>-ში
+                </span>
+              </>,
+              <>
+                Welcome to <span className="text-lumen-strong italic">LUMEN</span>
+              </>
+            )}
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            ყველაფერი, რაც LUMEN-ის წარსადგენად და პოტენციურ კლიენტებთან დასაკავშირებლად
-            გჭირდებათ — ერთ სივრცეში.
+            {t(
+              "ყველაფერი, რაც LUMEN-ის წარსადგენად და პოტენციურ კლიენტებთან დასაკავშირებლად გჭირდებათ — ერთ სივრცეში.",
+              "Everything you need to present LUMEN and reach potential clients — in one place."
+            )}
           </p>
         </div>
 
@@ -59,20 +74,20 @@ function WelcomeHero() {
             <Button asChild size="lg" className="h-10 rounded-xl px-4">
               <Link to="/admin">
                 <ShieldCheck data-icon="inline-start" />
-                ადმინ-პანელში შესვლა
+                {t("ადმინ-პანელში შესვლა", "Open admin panel")}
               </Link>
             </Button>
           ) : null}
           <Button asChild size="lg" variant="outline" className="h-10 rounded-xl bg-card px-4">
             <Link to="/messages">
               <MessagesSquare data-icon="inline-start" />
-              შეტყობინებები კლიენტებისთვის
+              {t("შეტყობინებები კლიენტებისთვის", "Client messages")}
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline" className="h-10 rounded-xl bg-card px-4">
             <Link to="/pricing">
               <Wallet data-icon="inline-start" />
-              ფასები
+              {t("ფასები", "Pricing")}
             </Link>
           </Button>
         </div>
@@ -90,8 +105,9 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 function CompanySkeleton() {
+  const t = useT()
   return (
-    <div className="space-y-10" aria-label="კომპანიის ინფორმაცია იტვირთება">
+    <div className="space-y-10" aria-label={t("კომპანიის ინფორმაცია იტვირთება", "Loading company information")}>
       <div className="grid gap-6 lg:grid-cols-2">
         <Skeleton className="h-52 rounded-2xl" />
         <Skeleton className="h-52 rounded-2xl" />
@@ -114,6 +130,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
   const mission = items.filter((i) => i.section === "mission")
   const values = items.filter((i) => i.section === "value")
   const services = items.filter((i) => i.section === "service")
+  const t = useT()
 
   return (
     <div className="space-y-14">
@@ -121,7 +138,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
         <section className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
           {about.map((item) => (
             <article key={item.id} className="rounded-2xl border bg-card p-6 sm:p-8">
-              <SectionLabel>ჩვენ შესახებ</SectionLabel>
+              <SectionLabel>{t("ჩვენ შესახებ", "About us")}</SectionLabel>
               <h2 className="font-display text-3xl tracking-tight">{item.title}</h2>
               <RichText content={item.content} className="mt-4 text-[0.95rem]" />
             </article>
@@ -136,7 +153,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
                 aria-hidden="true"
               />
               <p className="relative mb-4 text-xs font-semibold tracking-[0.18em] text-lumen uppercase">
-                მისია
+                {t("მისია", "Mission")}
               </p>
               <h2 className="relative font-display text-3xl tracking-tight">{item.title}</h2>
               <RichText
@@ -150,7 +167,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
 
       {values.length ? (
         <section>
-          <SectionLabel>ჩვენი ფასეულობები</SectionLabel>
+          <SectionLabel>{t("ჩვენი ფასეულობები", "Our values")}</SectionLabel>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {values.map((item) => {
               const Icon = iconFor(item.icon)
@@ -170,7 +187,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
 
       {services.length ? (
         <section>
-          <SectionLabel>ჩვენი სერვისები</SectionLabel>
+          <SectionLabel>{t("ჩვენი სერვისები", "Our services")}</SectionLabel>
           <div className="grid gap-6 md:grid-cols-2">
             {services.map((item, index) => {
               const Icon = iconFor(item.icon)
@@ -204,6 +221,7 @@ function CompanyContent({ items }: { items: CompanyInfo[] }) {
 export function AboutPage() {
   const { isAdmin } = useAuth()
   const { data, isPending, error, refetch } = useCompanyInfo()
+  const t = useT()
 
   return (
     <div className="space-y-12">
@@ -216,13 +234,16 @@ export function AboutPage() {
       ) : data.length === 0 ? (
         <EmptyState
           icon={Building2}
-          title="კომპანიის ინფორმაცია მალე დაემატება"
-          description="ინფორმაცია LUMEN-ის, ჩვენი მისიისა და სერვისების შესახებ აქ გამოჩნდება, როგორც კი ადმინისტრატორი დაამატებს."
+          title={t("კომპანიის ინფორმაცია მალე დაემატება", "Company information is coming soon")}
+          description={t(
+            "ინფორმაცია LUMEN-ის, ჩვენი მისიისა და სერვისების შესახებ აქ გამოჩნდება, როგორც კი ადმინისტრატორი დაამატებს.",
+            "Information about LUMEN, our mission and our services will appear here as soon as an administrator adds it."
+          )}
           action={
             isAdmin ? (
               <Button asChild variant="outline">
                 <Link to="/admin/company">
-                  კომპანიის ინფორმაციის დამატება
+                  {t("კომპანიის ინფორმაციის დამატება", "Add company information")}
                   <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>

@@ -2,6 +2,7 @@ import { AlertTriangle, RotateCw, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { errorMessage } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 export function EmptyState({
@@ -39,7 +40,7 @@ export function EmptyState({
 export function ErrorState({
   error,
   onRetry,
-  title = "ამ განყოფილების ჩატვირთვა ვერ მოხერხდა",
+  title,
   className,
 }: {
   error: unknown
@@ -47,6 +48,7 @@ export function ErrorState({
   title?: string
   className?: string
 }) {
+  const t = useT()
   return (
     <div
       role="alert"
@@ -58,12 +60,14 @@ export function ErrorState({
       <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
         <AlertTriangle className="size-5" />
       </div>
-      <h3 className="text-base font-semibold">{title}</h3>
+      <h3 className="text-base font-semibold">
+        {title ?? t("ამ განყოფილების ჩატვირთვა ვერ მოხერხდა", "This section couldn't be loaded")}
+      </h3>
       <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">{errorMessage(error)}</p>
       {onRetry ? (
         <Button variant="outline" className="mt-5" onClick={onRetry}>
           <RotateCw data-icon="inline-start" />
-          თავიდან ცდა
+          {t("თავიდან ცდა", "Try again")}
         </Button>
       ) : null}
     </div>

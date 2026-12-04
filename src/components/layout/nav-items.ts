@@ -6,27 +6,29 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import type { Text } from "@/lib/i18n"
+
 export type NavItem = {
-  title: string
+  title: Text
   to: string
   icon: LucideIcon
-  badge?: string
+  badge?: Text
   end?: boolean
 }
 
 export const WORKSPACE_NAV: NavItem[] = [
-  { title: "LUMEN-ის შესახებ", to: "/", icon: Sparkles, end: true },
-  { title: "შეტყობინებები კლიენტებისთვის", to: "/messages", icon: MessagesSquare },
-  { title: "ფასები და გადახდები", to: "/pricing", icon: Wallet },
-  { title: "ანალიტიკა", to: "/analytics", icon: ChartNoAxesCombined, badge: "მალე" },
+  { title: ["LUMEN-ის შესახებ", "About LUMEN"], to: "/", icon: Sparkles, end: true },
+  { title: ["შეტყობინებები კლიენტებისთვის", "Client messages"], to: "/messages", icon: MessagesSquare },
+  { title: ["ფასები და გადახდები", "Pricing & payments"], to: "/pricing", icon: Wallet },
+  { title: ["ანალიტიკა", "Analytics"], to: "/analytics", icon: ChartNoAxesCombined, badge: ["მალე", "Soon"] },
 ]
 
-export const PAGE_TITLES: Record<string, string> = {
-  "/": "LUMEN-ის შესახებ",
-  "/messages": "შეტყობინებები კლიენტებისთვის",
-  "/pricing": "ფასები და გადახდები",
-  "/analytics": "ანალიტიკა",
-  "/profile": "პროფილი და პარამეტრები",
-  "/internship": "ჩემი სტაჟირება",
-  "/admin": "ადმინ-პანელი",
+export const PAGE_TITLES: Record<string, Text> = {
+  "/": ["LUMEN-ის შესახებ", "About LUMEN"],
+  "/messages": ["შეტყობინებები კლიენტებისთვის", "Client messages"],
+  "/pricing": ["ფასები და გადახდები", "Pricing & payments"],
+  "/analytics": ["ანალიტიკა", "Analytics"],
+  "/profile": ["პროფილი და პარამეტრები", "Profile & settings"],
+  "/internship": ["ჩემი სტაჟირება", "My internship"],
+  "/admin": ["ადმინ-პანელი", "Admin panel"],
 }

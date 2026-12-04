@@ -1,3 +1,5 @@
+import { getLang, tr } from "@/lib/i18n"
+
 function priceFormatter(amount: number, currency: string) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -34,11 +36,20 @@ export function priceParts(amount: number, currency: string) {
 
 // Spelled out by hand: not every browser ships Georgian locale data for Intl.
 export const KA_MONTHS = ["იან", "თებ", "მარ", "აპრ", "მაი", "ივნ", "ივლ", "აგვ", "სექ", "ოქტ", "ნოე", "დეკ"]
+export const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-/** e.g. "4 დეკ. 2026", or "4 დეკ. 2026, 09:05" with `withTime`. */
+/** Short month name in the current language. */
+export function monthName(month: number) {
+  return (getLang() === "en" ? EN_MONTHS : KA_MONTHS)[month]
+}
+
+/** e.g. "4 დეკ. 2026" / "4 Dec 2026", or "4 დეკ. 2026, 09:05" with `withTime`. */
 export function formatDate(value: string | Date, { withTime = false } = {}) {
   const d = typeof value === "string" ? new Date(value) : value
-  const date = `${d.getDate()} ${KA_MONTHS[d.getMonth()]}. ${d.getFullYear()}`
+  const date =
+    getLang() === "en"
+      ? `${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}`
+      : `${d.getDate()} ${KA_MONTHS[d.getMonth()]}. ${d.getFullYear()}`
   if (!withTime) return date
   const pad = (n: number) => String(n).padStart(2, "0")
   return `${date}, ${pad(d.getHours())}:${pad(d.getMinutes())}`
@@ -62,28 +73,35 @@ export function toList(value: string, { commas = false } = {}) {
     .filter(Boolean)
 }
 
-export function errorMessage(error: unknown, fallback = "რაღაც შეცდომა მოხდა. სცადეთ თავიდან.") {
+export function errorMessage(error: unknown, fallback?: string) {
+  fallback ??= tr("რაღაც შეცდომა მოხდა. სცადეთ თავიდან.", "Something went wrong. Please try again.")
   if (!error) return fallback
   if (typeof error === "string") return error
   if (typeof error === "object" && "message" in error && typeof error.message === "string") {
     const message = error.message
     if (/row-level security|permission denied/i.test(message)) {
-      return "ამის გაკეთების უფლება არ გაქვთ."
+      return tr("ამის გაკეთების უფლება არ გაქვთ.", "You don't have permission to do that.")
     }
     if (/only administrators can change roles/i.test(message)) {
-      return "როლების შეცვლა მხოლოდ ადმინისტრატორებს შეუძლიათ."
+      return tr("როლების შეცვლა მხოლოდ ადმინისტრატორებს შეუძლიათ.", "Only administrators can change roles.")
     }
     if (/profile field cannot be changed/i.test(message)) {
-      return "პროფილის ამ ველის შეცვლა შეუძლებელია."
+      return tr("პროფილის ამ ველის შეცვლა შეუძლებელია.", "This profile field can't be changed.")
     }
     if (/at least one administrator/i.test(message)) {
-      return "LUMEN-ს სულ მცირე ერთი ადმინისტრატორი უნდა ჰყავდეს."
+      return tr(
+        "LUMEN-ს სულ მცირე ერთი ადმინისტრატორი უნდა ჰყავდეს.",
+        "LUMEN must always have at least one administrator."
+      )
     }
     if (/duplicate key|already exists/i.test(message)) {
-      return "ამ სახელით ჩანაწერი უკვე არსებობს."
+      return tr("ამ სახელით ჩანაწერი უკვე არსებობს.", "An entry with this name already exists.")
     }
     if (/failed to fetch|network/i.test(message)) {
-      return "სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან."
+      return tr(
+        "სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.",
+        "Couldn't reach the server. Check your internet connection and try again."
+      )
     }
     return message
   }

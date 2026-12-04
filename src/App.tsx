@@ -5,6 +5,7 @@ import { RequireAdmin, RequireStaff } from "@/components/auth/route-guards"
 import { FullScreenLoader } from "@/components/common/full-screen-loader"
 import { AppLayout } from "@/components/layout/app-layout"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useT } from "@/lib/i18n"
 import { AboutPage } from "@/pages/about-page"
 import { AnalyticsPage } from "@/pages/analytics-page"
 import { AuthCallbackPage } from "@/pages/auth-callback-page"
@@ -37,8 +38,9 @@ const AdminCompanyPage = lazy(() =>
 )
 
 function AdminFallback() {
+  const t = useT()
   return (
-    <div className="space-y-6" aria-label="ადმინ-პანელი იტვირთება">
+    <div className="space-y-6" aria-label={t("ადმინ-პანელი იტვირთება", "Loading admin panel")}>
       <Skeleton className="h-24 rounded-2xl" />
       <Skeleton className="h-96 rounded-2xl" />
     </div>

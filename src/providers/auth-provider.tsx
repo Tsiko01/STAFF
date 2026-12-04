@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { queryKeys } from "@/lib/data"
+import { tr } from "@/lib/i18n"
 import { getSessionExpiry, isSessionTooOld } from "@/lib/session"
 import { supabase } from "@/lib/supabase"
 import type { AppRole, Profile } from "@/types/database"
@@ -165,8 +166,11 @@ export function consumeSessionExpiredNotice() {
   const expired = sessionStorage.getItem(SESSION_EXPIRED_FLAG) === "1"
   sessionStorage.removeItem(SESSION_EXPIRED_FLAG)
   if (expired) {
-    toast.info("უსაფრთხოებისთვის, გთხოვთ, თავიდან შეხვიდეთ.", {
-      description: "LUMEN ყოველ 30 დღეში ერთხელ გთხოვთ Google ანგარიშის დადასტურებას.",
+    toast.info(tr("უსაფრთხოებისთვის, გთხოვთ, თავიდან შეხვიდეთ.", "For security, please sign in again."), {
+      description: tr(
+        "LUMEN ყოველ 30 დღეში ერთხელ გთხოვთ Google ანგარიშის დადასტურებას.",
+        "LUMEN asks you to confirm your Google account once every 30 days."
+      ),
     })
   }
   return expired

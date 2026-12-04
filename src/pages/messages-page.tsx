@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCategories, useTemplates } from "@/lib/data"
+import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/providers/auth-provider"
 import type { MessageTemplate } from "@/types/database"
@@ -26,6 +27,7 @@ function TemplateCard({
   template: MessageTemplate
   categoryName?: string
 }) {
+  const t = useT()
   const [expanded, setExpanded] = useState(false)
   const isLong =
     template.content.split("\n").length > LONG_MESSAGE_LINES || template.content.length > 520
@@ -76,7 +78,7 @@ function TemplateCard({
             className={cn("transition-transform", expanded && "rotate-180")}
             data-icon="inline-start"
           />
-          {expanded ? "ნაკლების ჩვენება" : "სრული შეტყობინების ჩვენება"}
+          {expanded ? t("ნაკლების ჩვენება", "Show less") : t("სრული შეტყობინების ჩვენება", "Show full message")}
         </Button>
       ) : null}
     </article>
@@ -84,8 +86,9 @@ function TemplateCard({
 }
 
 function TemplatesSkeleton() {
+  const t = useT()
   return (
-    <div className="grid gap-5 lg:grid-cols-2" aria-label="შეტყობინებები იტვირთება">
+    <div className="grid gap-5 lg:grid-cols-2" aria-label={t("შეტყობინებები იტვირთება", "Loading messages")}>
       {Array.from({ length: 4 }).map((_, i) => (
         <Skeleton key={i} className="h-72 rounded-2xl" />
       ))}
@@ -99,6 +102,7 @@ export function MessagesPage() {
   const templates = useTemplates()
   const [activeCategory, setActiveCategory] = useState(ALL)
   const [query, setQuery] = useState("")
+  const t = useT()
 
   const categoryNames = useMemo(
     () => new Map((categories.data ?? []).map((c) => [c.id, c.name])),
@@ -107,8 +111,8 @@ export function MessagesPage() {
 
   const counts = useMemo(() => {
     const map = new Map<string, number>()
-    for (const t of templates.data ?? []) {
-      const key = t.category_id && categoryNames.has(t.category_id) ? t.category_id : UNCATEGORIZED
+    for (const tpl of templates.data ?? []) {
+      const key = tpl.category_id && categoryNames.has(tpl.category_id) ? tpl.category_id : UNCATEGORIZED
       map.set(key, (map.get(key) ?? 0) + 1)
     }
     return map
@@ -116,11 +120,11 @@ export function MessagesPage() {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (templates.data ?? []).filter((t) => {
-      const key = t.category_id && categoryNames.has(t.category_id) ? t.category_id : UNCATEGORIZED
+    return (templates.data ?? []).filter((tpl) => {
+      const key = tpl.category_id && categoryNames.has(tpl.category_id) ? tpl.category_id : UNCATEGORIZED
       if (activeCategory !== ALL && key !== activeCategory) return false
       if (!q) return true
-      return [t.title, t.description, t.content, categoryNames.get(t.category_id ?? "") ?? ""]
+      return [tpl.title, tpl.description, tpl.content, categoryNames.get(tpl.category_id ?? "") ?? ""]
         .join(" ")
         .toLowerCase()
         .includes(q)
@@ -135,9 +139,12 @@ export function MessagesPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="კომუნიკაცია კლიენტებთან"
-        title="შეტყობინებები კლიენტებისთვის"
-        description="მზა შეტყობინებები საუბრის ყველა ეტაპისთვის. შეცვალეთ [ფრჩხილებში] მოცემული ნაწილები, შემდეგ დააკოპირეთ და გაგზავნეთ."
+        eyebrow={t("კომუნიკაცია კლიენტებთან", "Client communication")}
+        title={t("შეტყობინებები კლიენტებისთვის", "Client messages")}
+        description={t(
+          "მზა შეტყობინებები საუბრის ყველა ეტაპისთვის. შეცვალეთ [ფრჩხილებში] მოცემული ნაწილები, შემდეგ დააკოპირეთ და გაგზავნეთ.",
+          "Ready-made messages for every stage of the conversation. Replace the parts in [brackets], then copy and send."
+        )}
       />
 
       {isPending ? (
@@ -153,13 +160,16 @@ export function MessagesPage() {
       ) : total === 0 ? (
         <EmptyState
           icon={MessagesSquare}
-          title="შეტყობინებების შაბლონები ჯერ არ არის"
-          description="კლიენტებთან დასაკავშირებელი შაბლონები აქ გამოჩნდება, როგორც კი ადმინისტრატორი დაამატებს."
+          title={t("შეტყობინებების შაბლონები ჯერ არ არის", "No message templates yet")}
+          description={t(
+            "კლიენტებთან დასაკავშირებელი შაბლონები აქ გამოჩნდება, როგორც კი ადმინისტრატორი დაამატებს.",
+            "Templates for reaching clients will appear here as soon as an administrator adds them."
+          )}
           action={
             isAdmin ? (
               <Button asChild variant="outline">
                 <Link to="/admin/templates">
-                  შაბლონების დამატება
+                  {t("შაბლონების დამატება", "Add templates")}
                   <ArrowRight data-icon="inline-end" />
                 </Link>
               </Button>
@@ -174,9 +184,9 @@ export function MessagesPage() {
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="შეტყობინებების ძებნა…"
+                placeholder={t("შეტყობინებების ძებნა…", "Search messages…")}
                 className="h-10 rounded-xl bg-card pr-9 pl-9"
-                aria-label="შეტყობინებების ძებნა"
+                aria-label={t("შეტყობინებების ძებნა", "Search messages")}
               />
               {query ? (
                 <Button
@@ -184,7 +194,7 @@ export function MessagesPage() {
                   size="icon-xs"
                   className="absolute top-1/2 right-2 -translate-y-1/2"
                   onClick={() => setQuery("")}
-                  aria-label="ძებნის გასუფთავება"
+                  aria-label={t("ძებნის გასუფთავება", "Clear search")}
                 >
                   <X />
                 </Button>
@@ -195,7 +205,7 @@ export function MessagesPage() {
               <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
                 <TabsList className="w-max flex-nowrap justify-start gap-1 rounded-xl bg-secondary p-1 group-data-horizontal/tabs:h-auto sm:w-auto sm:flex-wrap">
                   <TabsTrigger value={ALL} className="h-8 flex-none rounded-lg px-3">
-                    ყველა <span className="text-muted-foreground tabular-nums">{total}</span>
+                    {t("ყველა", "All")} <span className="text-muted-foreground tabular-nums">{total}</span>
                   </TabsTrigger>
                   {(categories.data ?? []).map((category) => (
                     <TabsTrigger key={category.id} value={category.id} className="h-8 flex-none rounded-lg px-3">
@@ -207,7 +217,7 @@ export function MessagesPage() {
                   ))}
                   {hasUncategorized ? (
                     <TabsTrigger value={UNCATEGORIZED} className="h-8 flex-none rounded-lg px-3">
-                      კატეგორიის გარეშე
+                      {t("კატეგორიის გარეშე", "Uncategorized")}
                       <span className="text-muted-foreground tabular-nums">
                         {counts.get(UNCATEGORIZED)}
                       </span>
@@ -235,14 +245,20 @@ export function MessagesPage() {
           ) : (
             <EmptyState
               icon={Search}
-              title={query ? "თქვენს ძებნას შეტყობინება არ შეესაბამება" : "ამ კატეგორიაში შეტყობინებები ჯერ არ არის"}
+              title={
+                query
+                  ? t("თქვენს ძებნას შეტყობინება არ შეესაბამება", "No messages match your search")
+                  : t("ამ კატეგორიაში შეტყობინებები ჯერ არ არის", "No messages in this category yet")
+              }
               description={
-                query ? "სცადეთ სხვა სიტყვა ან გაასუფთავეთ ძებნა." : "აირჩიეთ სხვა კატეგორია ზემოთ."
+                query
+                  ? t("სცადეთ სხვა სიტყვა ან გაასუფთავეთ ძებნა.", "Try another word or clear the search.")
+                  : t("აირჩიეთ სხვა კატეგორია ზემოთ.", "Choose another category above.")
               }
               action={
                 query ? (
                   <Button variant="outline" onClick={() => setQuery("")}>
-                    ძებნის გასუფთავება
+                    {t("ძებნის გასუფთავება", "Clear search")}
                   </Button>
                 ) : null
               }

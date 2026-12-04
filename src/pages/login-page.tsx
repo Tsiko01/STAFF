@@ -5,8 +5,10 @@ import { toast } from "sonner"
 
 import { LumenLogo } from "@/components/brand/lumen-logo"
 import { FullScreenLoader } from "@/components/common/full-screen-loader"
+import { LanguageToggle } from "@/components/i18n/language-toggle"
 import { Button } from "@/components/ui/button"
 import { errorMessage } from "@/lib/format"
+import { useT, type Text } from "@/lib/i18n"
 import { rememberReturnTo } from "@/lib/session"
 import { isSupabaseConfigured } from "@/lib/supabase"
 import { consumeSessionExpiredNotice, useAuth } from "@/providers/auth-provider"
@@ -24,15 +26,31 @@ function GoogleIcon() {
 
 const CURRENT_YEAR = new Date().getFullYear()
 
-const HIGHLIGHTS = [
-  { icon: Sparkles, title: "მთავარი კომპანიის შესახებ", text: "ვინ ვართ, რას ვთავაზობთ და როგორ ვსაუბრობთ ამაზე." },
-  { icon: MessagesSquare, title: "მზა შეტყობინებები", text: "გამოცდილი შეტყობინებები კლიენტებისთვის — კოპირება ერთი დაჭერით." },
-  { icon: Wallet, title: "ფასები და გადახდები", text: "ყოველთვის განახლებული პაკეტები და გადახდის პირობები." },
+const HIGHLIGHTS: { icon: typeof Sparkles; title: Text; text: Text }[] = [
+  {
+    icon: Sparkles,
+    title: ["მთავარი კომპანიის შესახებ", "The essentials about the company"],
+    text: ["ვინ ვართ, რას ვთავაზობთ და როგორ ვსაუბრობთ ამაზე.", "Who we are, what we offer and how we talk about it."],
+  },
+  {
+    icon: MessagesSquare,
+    title: ["მზა შეტყობინებები", "Ready-made messages"],
+    text: [
+      "გამოცდილი შეტყობინებები კლიენტებისთვის — კოპირება ერთი დაჭერით.",
+      "Proven messages for clients — copy them with one click.",
+    ],
+  },
+  {
+    icon: Wallet,
+    title: ["ფასები და გადახდები", "Pricing & payments"],
+    text: ["ყოველთვის განახლებული პაკეტები და გადახდის პირობები.", "Always up-to-date packages and payment terms."],
+  },
 ]
 
 export function LoginPage() {
   const location = useLocation()
   const { session, initializing, signInWithGoogle } = useAuth()
+  const t = useT()
   const [pending, setPending] = useState(false)
 
   useEffect(() => {
@@ -52,35 +70,46 @@ export function LoginPage() {
       // The browser now redirects to Google.
     } catch (error) {
       setPending(false)
-      toast.error("Google-ით შესვლის დაწყება ვერ მოხერხდა", { description: errorMessage(error) })
+      toast.error(t("Google-ით შესვლის დაწყება ვერ მოხერხდა", "Couldn't start Google sign-in"), {
+        description: errorMessage(error),
+      })
     }
   }
 
   return (
-    <div className="grid min-h-svh bg-background lg:grid-cols-[1.1fr_1fr]">
+    <div className="relative grid min-h-svh bg-background lg:grid-cols-[1.1fr_1fr]">
+      <LanguageToggle className="absolute top-4 right-4 z-10" />
+
       {/* Brand panel */}
       <aside className="relative hidden overflow-hidden border-r bg-secondary/60 lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div className="lumen-dots absolute inset-0 opacity-60" aria-hidden="true" />
         <div className="lumen-glow absolute inset-0" aria-hidden="true" />
-        <LumenLogo subtitle="თანამშრომლების პლატფორმა" className="relative" />
+        <LumenLogo subtitle={t("თანამშრომლების პლატფორმა", "Staff platform")} className="relative" />
 
         <div className="relative max-w-md space-y-8">
           <h2 className="font-display text-5xl leading-[1.02] tracking-tight">
-            ყველაფერი, რაც{" "}
-            <span className="whitespace-nowrap">
-              <em className="text-lumen-strong">LUMEN</em>-ის
-            </span>{" "}
-            წარსადგენად გჭირდებათ.
+            {t(
+              <>
+                ყველაფერი, რაც{" "}
+                <span className="whitespace-nowrap">
+                  <em className="text-lumen-strong">LUMEN</em>-ის
+                </span>{" "}
+                წარსადგენად გჭირდებათ.
+              </>,
+              <>
+                Everything you need to present <em className="text-lumen-strong">LUMEN</em>.
+              </>
+            )}
           </h2>
           <ul className="space-y-5">
             {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-4">
+              <li key={title[1]} className="flex gap-4">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-lumen-strong shadow-sm ring-1 ring-border">
                   <Icon className="size-[18px]" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold">{title}</p>
-                  <p className="text-sm text-muted-foreground">{text}</p>
+                  <p className="text-sm font-semibold">{t(...title)}</p>
+                  <p className="text-sm text-muted-foreground">{t(...text)}</p>
                 </div>
               </li>
             ))}
@@ -88,24 +117,33 @@ export function LoginPage() {
         </div>
 
         <p className="relative text-xs text-muted-foreground">
-          © {CURRENT_YEAR} LUMEN · მხოლოდ შიდა გამოყენებისთვის
+          © {CURRENT_YEAR} LUMEN · {t("მხოლოდ შიდა გამოყენებისთვის", "For internal use only")}
         </p>
       </aside>
 
       {/* Sign-in */}
       <main className="flex flex-col items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm">
-          <LumenLogo subtitle="თანამშრომლების პლატფორმა" className="mb-12 lg:hidden" />
+          <LumenLogo subtitle={t("თანამშრომლების პლატფორმა", "Staff platform")} className="mb-12 lg:hidden" />
 
           <p className="text-xs font-semibold tracking-[0.18em] text-lumen-strong uppercase">
-            გუნდის შესვლა
+            {t("გუნდის შესვლა", "Team sign-in")}
           </p>
           <h1 className="mt-2 font-display text-4xl tracking-tight">
-            მოგესალმებით <span className="whitespace-nowrap">LUMEN-ში</span>
+            {t(
+              <>
+                მოგესალმებით <span className="whitespace-nowrap">LUMEN-ში</span>
+              </>,
+              <>
+                Welcome to <span className="whitespace-nowrap">LUMEN</span>
+              </>
+            )}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            შედით ან შექმენით ანგარიში Google-ით. ამ მოწყობილობაზე სისტემაში დარჩებით, ხოლო
-            ანგარიშის დადასტურებას ყოველ 30 დღეში ერთხელ გთხოვთ.
+            {t(
+              "შედით ან შექმენით ანგარიში Google-ით. ამ მოწყობილობაზე სისტემაში დარჩებით, ხოლო ანგარიშის დადასტურებას ყოველ 30 დღეში ერთხელ გთხოვთ.",
+              "Sign in or create an account with Google. You'll stay signed in on this device, and we'll ask you to confirm your account once every 30 days."
+            )}
           </p>
 
           <Button
@@ -116,22 +154,35 @@ export function LoginPage() {
             disabled={pending || !isSupabaseConfigured}
           >
             {pending ? <Loader2 className="animate-spin" /> : <GoogleIcon />}
-            {pending ? "გადამისამართება Google-ზე…" : "გაგრძელება Google-ით"}
+            {pending
+              ? t("გადამისამართება Google-ზე…", "Redirecting to Google…")
+              : t("გაგრძელება Google-ით", "Continue with Google")}
           </Button>
 
           {!isSupabaseConfigured ? (
             <p className="mt-4 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs leading-relaxed text-destructive">
-              Supabase არ არის დაკავშირებული. დაამატეთ <code>VITE_SUPABASE_URL</code> და{" "}
-              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> ფაილში <code>.env</code> და გადატვირთეთ
-              სერვერი.
+              {t(
+                <>
+                  Supabase არ არის დაკავშირებული. დაამატეთ <code>VITE_SUPABASE_URL</code> და{" "}
+                  <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> ფაილში <code>.env</code> და გადატვირთეთ
+                  სერვერი.
+                </>,
+                <>
+                  Supabase isn't connected. Add <code>VITE_SUPABASE_URL</code> and{" "}
+                  <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to your <code>.env</code> file and restart the
+                  server.
+                </>
+              )}
             </p>
           ) : null}
 
           <div className="mt-10 flex gap-3 rounded-xl border bg-card p-4">
             <LockKeyhole className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              ეს პლატფორმა მხოლოდ LUMEN-ის გუნდის წევრებისთვისაა. ახალი ანგარიში წვდომას
-              ადმინისტრატორის დადასტურების შემდეგ იღებს.
+              {t(
+                "ეს პლატფორმა მხოლოდ LUMEN-ის გუნდის წევრებისთვისაა. ახალი ანგარიში წვდომას ადმინისტრატორის დადასტურების შემდეგ იღებს.",
+                "This platform is only for LUMEN team members. New accounts get access after an administrator approves them."
+              )}
             </p>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 
+import { tr } from "@/lib/i18n"
 import type { InternClient, Profile } from "@/types/database"
 
 /** Interns must bring in a client within this many days of getting the role. */
@@ -56,11 +57,11 @@ export function splitDuration(ms: number) {
   }
 }
 
-/** e.g. "5 დღე 03:12:09" */
+/** e.g. "5 დღე 03:12:09" / "5d 03:12:09" */
 export function formatCountdown(ms: number) {
   const { days, hours, minutes, seconds } = splitDuration(ms)
   const pad = (n: number) => String(n).padStart(2, "0")
-  return `${days} დღე ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+  return `${days}${tr(" დღე", "d")} ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
 }
 
 /** Current time, re-rendered every `intervalMs`. */

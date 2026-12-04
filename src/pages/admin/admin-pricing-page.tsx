@@ -38,6 +38,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useDeleteRow, usePackages, usePaymentOptions, useSaveRow } from "@/lib/data"
 import { errorMessage, formatPrice, toList } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 import type { PaymentOption, PricingPackage } from "@/types/database"
 
 const CURRENCIES = ["GEL", "USD", "EUR"]
@@ -67,7 +68,7 @@ const emptyPackage: PackageForm = {
   description: "",
   price: "",
   currency: "GEL",
-  priceLabel: "ერთჯერადად",
+  priceLabel: "",
   pageCount: "",
   languages: "",
   features: "",
@@ -88,6 +89,7 @@ function PackageSheet({
   nextSortOrder: number
 }) {
   const save = useSaveRow("pricing_packages")
+  const t = useT()
   const item = state.open ? state.item : null
   const [form, setForm] = useState<PackageForm>(emptyPackage)
   const [errors, setErrors] = useState<Partial<Record<keyof PackageForm, string>>>({})
@@ -115,7 +117,7 @@ function PackageSheet({
               isFeatured: item.is_featured,
               sortOrder: String(item.sort_order),
             }
-          : { ...emptyPackage, sortOrder: String(nextSortOrder) }
+          : { ...emptyPackage, priceLabel: t("ერთჯერადად", "one-time"), sortOrder: String(nextSortOrder) }
       )
     }
   }
@@ -127,12 +129,14 @@ function PackageSheet({
     event.preventDefault()
     const price = Number(form.price.replace(",", "."))
     const next: typeof errors = {}
-    if (!form.name.trim()) next.name = "მიუთითეთ პაკეტის სახელი."
+    if (!form.name.trim()) next.name = t("მიუთითეთ პაკეტის სახელი.", "Enter a package name.")
     if (form.price.trim() === "" || !Number.isFinite(price) || price < 0)
-      next.price = "შეიყვანეთ ფასი (0 ან მეტი)."
-    if (form.description.length > 600) next.description = "გამოიყენეთ მაქსიმუმ 600 სიმბოლო."
-    if (form.paymentConditions.length > 2000) next.paymentConditions = "გამოიყენეთ მაქსიმუმ 2 000 სიმბოლო."
-    if (form.additionalNotes.length > 2000) next.additionalNotes = "გამოიყენეთ მაქსიმუმ 2 000 სიმბოლო."
+      next.price = t("შეიყვანეთ ფასი (0 ან მეტი).", "Enter a price (0 or more).")
+    if (form.description.length > 600) next.description = t("გამოიყენეთ მაქსიმუმ 600 სიმბოლო.", "Use at most 600 characters.")
+    if (form.paymentConditions.length > 2000)
+      next.paymentConditions = t("გამოიყენეთ მაქსიმუმ 2 000 სიმბოლო.", "Use at most 2,000 characters.")
+    if (form.additionalNotes.length > 2000)
+      next.additionalNotes = t("გამოიყენეთ მაქსიმუმ 2 000 სიმბოლო.", "Use at most 2,000 characters.")
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -155,12 +159,12 @@ function PackageSheet({
           sort_order: Number.parseInt(form.sortOrder, 10) || 0,
         },
       })
-      toast.success(item ? "პაკეტი განახლდა" : "პაკეტი შეიქმნა", {
-        description: "თანამშრომლები უკვე ხედავენ განახლებულ ფასებს.",
+      toast.success(item ? t("პაკეტი განახლდა", "Package updated") : t("პაკეტი შეიქმნა", "Package created"), {
+        description: t("თანამშრომლები უკვე ხედავენ განახლებულ ფასებს.", "Staff can already see the updated prices."),
       })
       onClose()
     } catch (err) {
-      toast.error("პაკეტის შენახვა ვერ მოხერხდა", { description: errorMessage(err) })
+      toast.error(t("პაკეტის შენახვა ვერ მოხერხდა", "Couldn't save package"), { description: errorMessage(err) })
     }
   }
 
@@ -169,34 +173,39 @@ function PackageSheet({
       <SheetContent className="w-full gap-0 sm:max-w-xl">
         <form onSubmit={handleSubmit} className="flex h-full flex-col">
           <SheetHeader className="border-b">
-            <SheetTitle>{item ? `რედაქტირება: ${item.name}` : "ფასის ახალი პაკეტი"}</SheetTitle>
-            <SheetDescription>ჩანს ყველა თანამშრომლისთვის გვერდზე „ფასები და გადახდები“.</SheetDescription>
+            <SheetTitle>{item ? `${t("რედაქტირება", "Edit")}: ${item.name}` : t("ფასის ახალი პაკეტი", "New pricing package")}</SheetTitle>
+            <SheetDescription>
+              {t(
+                "ჩანს ყველა თანამშრომლისთვის გვერდზე „ფასები და გადახდები“.",
+                'Visible to all staff on the "Pricing & payments" page.'
+              )}
+            </SheetDescription>
           </SheetHeader>
 
           <div className="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
             <div className="grid gap-5">
-              <FormField label="პაკეტის სახელი" htmlFor="pkg-name" error={errors.name}>
+              <FormField label={t("პაკეტის სახელი", "Package name")} htmlFor="pkg-name" error={errors.name}>
                 <Input
                   id="pkg-name"
                   value={form.name}
                   onChange={(e) => set("name", e.target.value)}
-                  placeholder="მაგ. ბიზნესი"
+                  placeholder={t("მაგ. ბიზნესი", "e.g. Business")}
                   maxLength={120}
                   aria-invalid={Boolean(errors.name)}
                 />
               </FormField>
-              <FormField label="მოკლე აღწერა" htmlFor="pkg-description" optional error={errors.description}>
+              <FormField label={t("მოკლე აღწერა", "Short description")} htmlFor="pkg-description" optional error={errors.description}>
                 <Input
                   id="pkg-description"
                   value={form.description}
                   onChange={(e) => set("description", e.target.value)}
-                  placeholder="ვისთვისაა ეს პაკეტი?"
+                  placeholder={t("ვისთვისაა ეს პაკეტი?", "Who is this package for?")}
                   maxLength={600}
                 />
               </FormField>
 
               <div className="grid grid-cols-[1fr_7rem] gap-3">
-                <FormField label="ფასი" htmlFor="pkg-price" error={errors.price}>
+                <FormField label={t("ფასი", "Price")} htmlFor="pkg-price" error={errors.price}>
                   <Input
                     id="pkg-price"
                     inputMode="decimal"
@@ -206,7 +215,7 @@ function PackageSheet({
                     aria-invalid={Boolean(errors.price)}
                   />
                 </FormField>
-                <FormField label="ვალუტა" htmlFor="pkg-currency">
+                <FormField label={t("ვალუტა", "Currency")} htmlFor="pkg-currency">
                   <Select value={form.currency} onValueChange={(v) => set("currency", v)}>
                     <SelectTrigger id="pkg-currency" className="w-full">
                       <SelectValue />
@@ -220,33 +229,39 @@ function PackageSheet({
                     </SelectContent>
                   </Select>
                 </FormField>
-                <FormField label="წარწერა ფასთან" htmlFor="pkg-label" optional className="col-span-2" hint="ჩანს ფასის შემდეგ.">
+                <FormField
+                  label={t("წარწერა ფასთან", "Price label")}
+                  htmlFor="pkg-label"
+                  optional
+                  className="col-span-2"
+                  hint={t("ჩანს ფასის შემდეგ.", "Shown after the price.")}
+                >
                   <Input
                     id="pkg-label"
                     value={form.priceLabel}
                     onChange={(e) => set("priceLabel", e.target.value)}
-                    placeholder="ერთჯერადად, თვეში, დაწყებული…"
+                    placeholder={t("ერთჯერადად, თვეში, დაწყებული…", "one-time, per month, starting from…")}
                     maxLength={60}
                   />
                 </FormField>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label="გვერდები" htmlFor="pkg-pages" optional>
+                <FormField label={t("გვერდები", "Pages")} htmlFor="pkg-pages" optional>
                   <Input
                     id="pkg-pages"
                     value={form.pageCount}
                     onChange={(e) => set("pageCount", e.target.value)}
-                    placeholder="მაგ. 10 გვერდამდე"
+                    placeholder={t("მაგ. 10 გვერდამდე", "e.g. Up to 10 pages")}
                     maxLength={60}
                   />
                 </FormField>
-                <FormField label="ენები" htmlFor="pkg-languages" optional hint="გამოყავით მძიმით.">
+                <FormField label={t("ენები", "Languages")} htmlFor="pkg-languages" optional hint={t("გამოყავით მძიმით.", "Separate with commas.")}>
                   <Input
                     id="pkg-languages"
                     value={form.languages}
                     onChange={(e) => set("languages", e.target.value)}
-                    placeholder="ქართული, ინგლისური"
+                    placeholder={t("ქართული, ინგლისური", "Georgian, English")}
                   />
                 </FormField>
               </div>
@@ -255,26 +270,37 @@ function PackageSheet({
             <Separator />
 
             <div className="grid gap-5">
-              <FormField label="რა შედის პაკეტში" htmlFor="pkg-features" optional hint="თითო პუნქტი ცალკე ხაზზე.">
+              <FormField
+                label={t("რა შედის პაკეტში", "What's included")}
+                htmlFor="pkg-features"
+                optional
+                hint={t("თითო პუნქტი ცალკე ხაზზე.", "One item per line.")}
+              >
                 <Textarea
                   id="pkg-features"
                   value={form.features}
                   onChange={(e) => set("features", e.target.value)}
-                  placeholder={"ინდივიდუალური დიზაინი\nმობილურზე მორგებული განლაგება\nსაკონტაქტო ფორმა"}
+                  placeholder={t(
+                    "ინდივიდუალური დიზაინი\nმობილურზე მორგებული განლაგება\nსაკონტაქტო ფორმა",
+                    "Custom design\nMobile-friendly layout\nContact form"
+                  )}
                   className="min-h-32"
                 />
               </FormField>
               <FormField
-                label="დამატებითი სერვისები"
+                label={t("დამატებითი სერვისები", "Additional services")}
                 htmlFor="pkg-services"
                 optional
-                hint="თითო სერვისი ცალკე ხაზზე."
+                hint={t("თითო სერვისი ცალკე ხაზზე.", "One service per line.")}
               >
                 <Textarea
                   id="pkg-services"
                   value={form.additionalServices}
                   onChange={(e) => set("additionalServices", e.target.value)}
-                  placeholder={"დომენისა და ჰოსტინგის მოწყობა\nტექსტების მომზადება"}
+                  placeholder={t(
+                    "დომენისა და ჰოსტინგის მოწყობა\nტექსტების მომზადება",
+                    "Domain and hosting setup\nCopywriting"
+                  )}
                   className="min-h-24"
                 />
               </FormField>
@@ -284,7 +310,7 @@ function PackageSheet({
 
             <div className="grid gap-5">
               <FormField
-                label="გადახდის პირობები"
+                label={t("გადახდის პირობები", "Payment terms")}
                 htmlFor="pkg-payment"
                 optional
                 error={errors.paymentConditions}
@@ -293,16 +319,24 @@ function PackageSheet({
                   id="pkg-payment"
                   value={form.paymentConditions}
                   onChange={(e) => set("paymentConditions", e.target.value)}
-                  placeholder="მაგ. 50% წინასწარ, 50% გაშვებისას."
+                  placeholder={t("მაგ. 50% წინასწარ, 50% გაშვებისას.", "e.g. 50% upfront, 50% at launch.")}
                   className="min-h-20"
                 />
               </FormField>
-              <FormField label="დამატებითი შენიშვნები" htmlFor="pkg-notes" optional error={errors.additionalNotes}>
+              <FormField
+                label={t("დამატებითი შენიშვნები", "Additional notes")}
+                htmlFor="pkg-notes"
+                optional
+                error={errors.additionalNotes}
+              >
                 <Textarea
                   id="pkg-notes"
                   value={form.additionalNotes}
                   onChange={(e) => set("additionalNotes", e.target.value)}
-                  placeholder="ყველაფერი, რაც თანამშრომელმა უნდა იცოდეს ან კლიენტს უთხრას."
+                  placeholder={t(
+                    "ყველაფერი, რაც თანამშრომელმა უნდა იცოდეს ან კლიენტს უთხრას.",
+                    "Anything staff should know or tell the client."
+                  )}
                   className="min-h-20"
                 />
               </FormField>
@@ -310,9 +344,11 @@ function PackageSheet({
               <div className="flex items-center justify-between gap-4 rounded-xl border p-4">
                 <div>
                   <Label htmlFor="pkg-featured" className="font-semibold">
-                    „ყველაზე პოპულარულად“ მონიშვნა
+                    {t("„ყველაზე პოპულარულად“ მონიშვნა", 'Mark as "Most popular"')}
                   </Label>
-                  <p className="text-xs text-muted-foreground">ამ პაკეტზე ყურადღებას ამახვილებს.</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("ამ პაკეტზე ყურადღებას ამახვილებს.", "Draws attention to this package.")}
+                  </p>
                 </div>
                 <Switch
                   id="pkg-featured"
@@ -321,7 +357,11 @@ function PackageSheet({
                 />
               </div>
 
-              <FormField label="რიგითობა" htmlFor="pkg-order" hint="უფრო მცირე ნომრის მქონე ჩანაწერი პირველი ჩანს.">
+              <FormField
+                label={t("რიგითობა", "Order")}
+                htmlFor="pkg-order"
+                hint={t("უფრო მცირე ნომრის მქონე ჩანაწერი პირველი ჩანს.", "Entries with a lower number appear first.")}
+              >
                 <Input
                   id="pkg-order"
                   type="number"
@@ -336,11 +376,11 @@ function PackageSheet({
 
           <SheetFooter className="flex-row justify-end border-t">
             <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-              გაუქმება
+              {t("გაუქმება", "Cancel")}
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
-              {item ? "ცვლილებების შენახვა" : "პაკეტის შექმნა"}
+              {item ? t("ცვლილებების შენახვა", "Save changes") : t("პაკეტის შექმნა", "Create package")}
             </Button>
           </SheetFooter>
         </form>
@@ -363,6 +403,7 @@ function PaymentOptionDialog({
   nextSortOrder: number
 }) {
   const save = useSaveRow("payment_options")
+  const t = useT()
   const item = state.open ? state.item : null
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -383,8 +424,9 @@ function PaymentOptionDialog({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (!title.trim()) return setError("დაამატეთ სათაური.")
-    if (description.length > 2000) return setError("აღწერა არ უნდა აღემატებოდეს 2 000 სიმბოლოს.")
+    if (!title.trim()) return setError(t("დაამატეთ სათაური.", "Add a title."))
+    if (description.length > 2000)
+      return setError(t("აღწერა არ უნდა აღემატებოდეს 2 000 სიმბოლოს.", "The description can't be longer than 2,000 characters."))
     try {
       await save.mutateAsync({
         id: item?.id,
@@ -394,10 +436,10 @@ function PaymentOptionDialog({
           sort_order: Number.parseInt(sortOrder, 10) || 0,
         },
       })
-      toast.success(item ? "გადახდის ვარიანტი განახლდა" : "გადახდის ვარიანტი დაემატა")
+      toast.success(item ? t("გადახდის ვარიანტი განახლდა", "Payment option updated") : t("გადახდის ვარიანტი დაემატა", "Payment option added"))
       onClose()
     } catch (err) {
-      toast.error("გადახდის ვარიანტის შენახვა ვერ მოხერხდა", { description: errorMessage(err) })
+      toast.error(t("გადახდის ვარიანტის შენახვა ვერ მოხერხდა", "Couldn't save payment option"), { description: errorMessage(err) })
     }
   }
 
@@ -406,32 +448,46 @@ function PaymentOptionDialog({
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={handleSubmit} className="grid gap-5">
           <DialogHeader>
-            <DialogTitle>{item ? "გადახდის ვარიანტის რედაქტირება" : "გადახდის ახალი ვარიანტი"}</DialogTitle>
+            <DialogTitle>
+              {item ? t("გადახდის ვარიანტის რედაქტირება", "Edit payment option") : t("გადახდის ახალი ვარიანტი", "New payment option")}
+            </DialogTitle>
             <DialogDescription>
-              გადახდის მეთოდები და პრინციპები, რომლებიც პაკეტების ქვემოთ ჩანს.
+              {t(
+                "გადახდის მეთოდები და პრინციპები, რომლებიც პაკეტების ქვემოთ ჩანს.",
+                "Payment methods and principles shown below the packages."
+              )}
             </DialogDescription>
           </DialogHeader>
-          <FormField label="სათაური" htmlFor="po-title" error={error}>
+          <FormField label={t("სათაური", "Title")} htmlFor="po-title" error={error}>
             <Input
               id="po-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="მაგ. ეტაპობრივი გადახდა"
+              placeholder={t("მაგ. ეტაპობრივი გადახდა", "e.g. Payment in stages")}
               maxLength={120}
               autoFocus
               aria-invalid={Boolean(error)}
             />
           </FormField>
-          <FormField label="აღწერა" htmlFor="po-description" optional hint='სიისთვის ხაზი დაიწყეთ „- “ სიმბოლოთი.'>
+          <FormField
+            label={t("აღწერა", "Description")}
+            htmlFor="po-description"
+            optional
+            hint={t("სიისთვის ხაზი დაიწყეთ „- “ სიმბოლოთი.", 'For a list, start each line with "- ".')}
+          >
             <Textarea
               id="po-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="აუხსენით, როგორ მუშაობს ეს კლიენტისთვის."
+              placeholder={t("აუხსენით, როგორ მუშაობს ეს კლიენტისთვის.", "Explain how this works for the client.")}
               className="min-h-28"
             />
           </FormField>
-          <FormField label="რიგითობა" htmlFor="po-order" hint="უფრო მცირე ნომრის მქონე ჩანაწერი პირველი ჩანს.">
+          <FormField
+                label={t("რიგითობა", "Order")}
+                htmlFor="po-order"
+                hint={t("უფრო მცირე ნომრის მქონე ჩანაწერი პირველი ჩანს.", "Entries with a lower number appear first.")}
+              >
             <Input
               id="po-order"
               type="number"
@@ -443,11 +499,11 @@ function PaymentOptionDialog({
           </FormField>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-              გაუქმება
+              {t("გაუქმება", "Cancel")}
             </Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
-              {item ? "ცვლილებების შენახვა" : "ვარიანტის დამატება"}
+              {item ? t("ცვლილებების შენახვა", "Save changes") : t("ვარიანტის დამატება", "Add option")}
             </Button>
           </DialogFooter>
         </form>
@@ -474,14 +530,15 @@ export function AdminPricingPage() {
   const [optionEditor, setOptionEditor] = useState<EditorState<PaymentOption>>({ open: false })
   const [packageToDelete, setPackageToDelete] = useState<PricingPackage | null>(null)
   const [optionToDelete, setOptionToDelete] = useState<PaymentOption | null>(null)
+  const t = useT()
 
   const confirmDeletePackage = async () => {
     if (!packageToDelete) return
     try {
       await deletePackage.mutateAsync(packageToDelete.id)
-      toast.success(`„${packageToDelete.name}“ წაიშალა`)
+      toast.success(t(`„${packageToDelete.name}“ წაიშალა`, `"${packageToDelete.name}" deleted`))
     } catch (err) {
-      toast.error("პაკეტის წაშლა ვერ მოხერხდა", { description: errorMessage(err) })
+      toast.error(t("პაკეტის წაშლა ვერ მოხერხდა", "Couldn't delete package"), { description: errorMessage(err) })
       throw err
     }
   }
@@ -490,9 +547,9 @@ export function AdminPricingPage() {
     if (!optionToDelete) return
     try {
       await deleteOption.mutateAsync(optionToDelete.id)
-      toast.success(`„${optionToDelete.title}“ წაიშალა`)
+      toast.success(t(`„${optionToDelete.title}“ წაიშალა`, `"${optionToDelete.title}" deleted`))
     } catch (err) {
-      toast.error("გადახდის ვარიანტის წაშლა ვერ მოხერხდა", { description: errorMessage(err) })
+      toast.error(t("გადახდის ვარიანტის წაშლა ვერ მოხერხდა", "Couldn't delete payment option"), { description: errorMessage(err) })
       throw err
     }
   }
@@ -500,12 +557,15 @@ export function AdminPricingPage() {
   return (
     <div className="space-y-6">
       <AdminCard
-        title="ფასების პაკეტები"
-        description="ფასები, შემადგენლობა და პირობები, რომლებსაც თანამშრომლები კლიენტებს სთავაზობენ."
+        title={t("ფასების პაკეტები", "Pricing packages")}
+        description={t(
+          "ფასები, შემადგენლობა და პირობები, რომლებსაც თანამშრომლები კლიენტებს სთავაზობენ.",
+          "The prices, contents and terms staff offer to clients."
+        )}
         actions={
           <Button onClick={() => setPackageEditor({ open: true, item: null })}>
             <PackagePlus data-icon="inline-start" />
-            ახალი პაკეტი
+            {t("ახალი პაკეტი", "New package")}
           </Button>
         }
       >
@@ -517,8 +577,8 @@ export function AdminPricingPage() {
           <EmptyState
             className="m-5"
             icon={Package}
-            title="პაკეტები ჯერ არ არის"
-            description="დაამატეთ პირველი ვებსაიტის ან QR მენიუს პაკეტი."
+            title={t("პაკეტები ჯერ არ არის", "No packages yet")}
+            description={t("დაამატეთ პირველი ვებსაიტის ან QR მენიუს პაკეტი.", "Add the first website or QR menu package.")}
           />
         ) : (
           <ul className="divide-y">
@@ -530,15 +590,20 @@ export function AdminPricingPage() {
                     {pkg.is_featured ? (
                       <Badge variant="outline" className="border-lumen/50 bg-lumen-soft text-lumen-strong">
                         <Star />
-                        ყველაზე პოპულარული
+                        {t("ყველაზე პოპულარული", "Most popular")}
                       </Badge>
                     ) : null}
                   </div>
                   <p className="mt-0.5 truncate text-sm text-muted-foreground">
                     {[
                       pkg.page_count,
-                      pkg.languages.length ? `${pkg.languages.length} ენა` : "",
-                      `${pkg.features.length} პუნქტი`,
+                      pkg.languages.length
+                        ? t(
+                            `${pkg.languages.length} ენა`,
+                            `${pkg.languages.length} ${pkg.languages.length === 1 ? "language" : "languages"}`
+                          )
+                        : "",
+                      t(`${pkg.features.length} პუნქტი`, `${pkg.features.length} ${pkg.features.length === 1 ? "item" : "items"}`),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -564,12 +629,12 @@ export function AdminPricingPage() {
       </AdminCard>
 
       <AdminCard
-        title="გადახდის ვარიანტები და პრინციპები"
-        description="როგორ იხდიან კლიენტები; ჩანს პაკეტების ქვემოთ."
+        title={t("გადახდის ვარიანტები და პრინციპები", "Payment options & principles")}
+        description={t("როგორ იხდიან კლიენტები; ჩანს პაკეტების ქვემოთ.", "How clients pay; shown below the packages.")}
         actions={
           <Button variant="outline" onClick={() => setOptionEditor({ open: true, item: null })}>
             <Plus data-icon="inline-start" />
-            ვარიანტის დამატება
+            {t("ვარიანტის დამატება", "Add option")}
           </Button>
         }
       >
@@ -585,8 +650,11 @@ export function AdminPricingPage() {
           <EmptyState
             className="m-5"
             icon={CreditCard}
-            title="გადახდის ვარიანტები ჯერ არ არის"
-            description="აღწერეთ გადახდის მეთოდები და პრინციპები, მაგალითად ეტაპობრივი გადახდა ან ინვოისით გადახდა."
+            title={t("გადახდის ვარიანტები ჯერ არ არის", "No payment options yet")}
+            description={t(
+              "აღწერეთ გადახდის მეთოდები და პრინციპები, მაგალითად ეტაპობრივი გადახდა ან ინვოისით გადახდა.",
+              "Describe payment methods and principles, for example paying in stages or by invoice."
+            )}
           />
         ) : (
           <ul className="divide-y">
@@ -626,17 +694,23 @@ export function AdminPricingPage() {
       <ConfirmDialog
         open={Boolean(packageToDelete)}
         onOpenChange={(open) => !open && setPackageToDelete(null)}
-        title={`წავშალოთ „${packageToDelete?.name ?? ""}“?`}
-        description="თანამშრომლები ამ პაკეტს და მის ფასს აღარ დაინახავენ. ამ მოქმედების გაუქმება შეუძლებელია."
-        confirmLabel="პაკეტის წაშლა"
+        title={t(`წავშალოთ „${packageToDelete?.name ?? ""}“?`, `Delete "${packageToDelete?.name ?? ""}"?`)}
+        description={t(
+          "თანამშრომლები ამ პაკეტს და მის ფასს აღარ დაინახავენ. ამ მოქმედების გაუქმება შეუძლებელია.",
+          "Staff will no longer see this package or its price. This can't be undone."
+        )}
+        confirmLabel={t("პაკეტის წაშლა", "Delete package")}
         onConfirm={confirmDeletePackage}
       />
       <ConfirmDialog
         open={Boolean(optionToDelete)}
         onOpenChange={(open) => !open && setOptionToDelete(null)}
-        title={`წავშალოთ „${optionToDelete?.title ?? ""}“?`}
-        description="გადახდის ეს ვარიანტი ფასების გვერდიდან წაიშლება. ამ მოქმედების გაუქმება შეუძლებელია."
-        confirmLabel="ვარიანტის წაშლა"
+        title={t(`წავშალოთ „${optionToDelete?.title ?? ""}“?`, `Delete "${optionToDelete?.title ?? ""}"?`)}
+        description={t(
+          "გადახდის ეს ვარიანტი ფასების გვერდიდან წაიშლება. ამ მოქმედების გაუქმება შეუძლებელია.",
+          "This payment option will be removed from the pricing page. This can't be undone."
+        )}
+        confirmLabel={t("ვარიანტის წაშლა", "Delete option")}
         onConfirm={confirmDeleteOption}
       />
     </div>

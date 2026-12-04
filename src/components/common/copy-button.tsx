@@ -3,6 +3,7 @@ import { Check, Copy } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
+import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 async function copyText(text: string) {
@@ -25,8 +26,8 @@ async function copyText(text: string) {
 
 export function CopyButton({
   text,
-  label = "კოპირება",
-  successMessage = "შეტყობინება დაკოპირდა",
+  label,
+  successMessage,
   className,
   size = "sm",
   variant = "default",
@@ -38,6 +39,7 @@ export function CopyButton({
   size?: React.ComponentProps<typeof Button>["size"]
   variant?: React.ComponentProps<typeof Button>["variant"]
 }) {
+  const t = useT()
   const [copied, setCopied] = useState(false)
   const timer = useRef<number | undefined>(undefined)
 
@@ -47,12 +49,12 @@ export function CopyButton({
     try {
       await copyText(text)
       setCopied(true)
-      toast.success(successMessage)
+      toast.success(successMessage ?? t("შეტყობინება დაკოპირდა", "Message copied"))
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast.error("ავტომატურად კოპირება ვერ მოხერხდა", {
-        description: "მონიშნეთ ტექსტი და დააკოპირეთ ხელით.",
+      toast.error(t("ავტომატურად კოპირება ვერ მოხერხდა", "Couldn't copy automatically"), {
+        description: t("მონიშნეთ ტექსტი და დააკოპირეთ ხელით.", "Select the text and copy it manually."),
       })
     }
   }
@@ -67,7 +69,7 @@ export function CopyButton({
       aria-live="polite"
     >
       {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
-      {copied ? "დაკოპირდა" : label}
+      {copied ? t("დაკოპირდა", "Copied") : (label ?? t("კოპირება", "Copy"))}
     </Button>
   )
 }

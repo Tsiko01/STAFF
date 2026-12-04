@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { useAddInternClient, useInternClients } from "@/lib/data"
 import { errorMessage, formatDate } from "@/lib/format"
+import { useT } from "@/lib/i18n"
 import { CLIENTS_REQUIRED, INTERN_DAYS, internshipStatus, splitDuration, useNow } from "@/lib/internship"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/providers/auth-provider"
@@ -29,6 +30,7 @@ function CountdownBlock({ value, label }: { value: number; label: string }) {
 
 function AddClientForm() {
   const add = useAddInternClient()
+  const t = useT()
   const [name, setName] = useState("")
   const [contact, setContact] = useState("")
   const [note, setNote] = useState("")
@@ -37,53 +39,58 @@ function AddClientForm() {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     const trimmed = name.trim()
-    if (!trimmed) return setError("მიუთითეთ კლიენტის ან ბიზნესის სახელი.")
-    if (trimmed.length > 160) return setError("გამოიყენეთ მაქსიმუმ 160 სიმბოლო.")
+    if (!trimmed) return setError(t("მიუთითეთ კლიენტის ან ბიზნესის სახელი.", "Enter the client's or business's name."))
+    if (trimmed.length > 160) return setError(t("გამოიყენეთ მაქსიმუმ 160 სიმბოლო.", "Use at most 160 characters."))
     setError(undefined)
     try {
       await add.mutateAsync({ client_name: trimmed, contact: contact.trim(), note: note.trim() })
-      toast.success("კლიენტი დაემატა", { description: "ადმინისტრატორი ამას თავის პანელში დაინახავს." })
+      toast.success(t("კლიენტი დაემატა", "Client added"), {
+        description: t("ადმინისტრატორი ამას თავის პანელში დაინახავს.", "An administrator will see this in their panel."),
+      })
       setName("")
       setContact("")
       setNote("")
     } catch (err) {
-      toast.error("კლიენტის დამატება ვერ მოხერხდა", { description: errorMessage(err) })
+      toast.error(t("კლიენტის დამატება ვერ მოხერხდა", "Couldn't add client"), { description: errorMessage(err) })
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-4 rounded-2xl border bg-card p-5 sm:p-6">
       <div>
-        <h2 className="font-semibold">მოყვანილი კლიენტის დამატება</h2>
+        <h2 className="font-semibold">{t("მოყვანილი კლიენტის დამატება", "Add a client you brought in")}</h2>
         <p className="text-sm text-muted-foreground">
-          დაამატეთ კლიენტი, რომელიც LUMEN-ს თქვენი მეშვეობით დაუკავშირდა.
+          {t(
+            "დაამატეთ კლიენტი, რომელიც LUMEN-ს თქვენი მეშვეობით დაუკავშირდა.",
+            "Add a client who contacted LUMEN through you."
+          )}
         </p>
       </div>
-      <FormField label="კლიენტი / ბიზნესი" htmlFor="client-name" error={error}>
+      <FormField label={t("კლიენტი / ბიზნესი", "Client / business")} htmlFor="client-name" error={error}>
         <Input
           id="client-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="მაგ. კაფე „ლაზური“"
+          placeholder={t("მაგ. კაფე „ლაზური“", "e.g. Café Lazuri")}
           maxLength={160}
           aria-invalid={Boolean(error)}
         />
       </FormField>
-      <FormField label="კონტაქტი" htmlFor="client-contact" optional>
+      <FormField label={t("კონტაქტი", "Contact")} htmlFor="client-contact" optional>
         <Input
           id="client-contact"
           value={contact}
           onChange={(e) => setContact(e.target.value)}
-          placeholder="ტელეფონი ან ელფოსტა"
+          placeholder={t("ტელეფონი ან ელფოსტა", "Phone or email")}
           maxLength={160}
         />
       </FormField>
-      <FormField label="შენიშვნა" htmlFor="client-note" optional>
+      <FormField label={t("შენიშვნა", "Note")} htmlFor="client-note" optional>
         <Textarea
           id="client-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="მაგ. დაინტერესებულია QR მენიუთი"
+          placeholder={t("მაგ. დაინტერესებულია QR მენიუთი", "e.g. Interested in a QR menu")}
           maxLength={1000}
           className="min-h-20"
         />
@@ -91,7 +98,7 @@ function AddClientForm() {
       <div>
         <Button type="submit" disabled={add.isPending}>
           {add.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <UserPlus data-icon="inline-start" />}
-          კლიენტის დამატება
+          {t("კლიენტის დამატება", "Add client")}
         </Button>
       </div>
     </form>
@@ -102,6 +109,7 @@ export function InternshipPage() {
   const { profile, isIntern } = useAuth()
   const clients = useInternClients(isIntern)
   const now = useNow()
+  const t = useT()
 
   if (!isIntern || !profile) return <Navigate to="/" replace />
 
@@ -112,9 +120,12 @@ export function InternshipPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="სტაჟირება"
-        title="ჩემი სტაჟირება"
-        description={`გუნდში დასარჩენად ${INTERN_DAYS} დღეში სულ მცირე ${CLIENTS_REQUIRED} კლიენტი უნდა მოიყვანოთ.`}
+        eyebrow={t("სტაჟირება", "Internship")}
+        title={t("ჩემი სტაჟირება", "My internship")}
+        description={t(
+          `გუნდში დასარჩენად ${INTERN_DAYS} დღეში სულ მცირე ${CLIENTS_REQUIRED} კლიენტი უნდა მოიყვანოთ.`,
+          `To stay on the team, bring in at least ${CLIENTS_REQUIRED} client within ${INTERN_DAYS} days.`
+        )}
       />
 
       {status ? (
@@ -128,11 +139,17 @@ export function InternshipPage() {
             <div className="flex items-start gap-3">
               <TimerOff className="mt-1 size-5 shrink-0 text-muted-foreground" />
               <div>
-                <h2 className="font-display text-3xl tracking-tight">სტაჟირების ვადა დასრულდა</h2>
+                <h2 className="font-display text-3xl tracking-tight">{t("სტაჟირების ვადა დასრულდა", "Your internship has ended")}</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
                   {status.qualified
-                    ? `თქვენ მოიყვანეთ ${status.clientCount} კლიენტი. ადმინისტრატორი მალე დაადასტურებს თქვენს დარჩენას გუნდში.`
-                    : "ამ პერიოდში კლიენტი არ დაფიქსირებულა. საბოლოო გადაწყვეტილებას ადმინისტრატორი მიიღებს."}
+                    ? t(
+                        `თქვენ მოიყვანეთ ${status.clientCount} კლიენტი. ადმინისტრატორი მალე დაადასტურებს თქვენს დარჩენას გუნდში.`,
+                        `You brought in ${status.clientCount} ${status.clientCount === 1 ? "client" : "clients"}. An administrator will soon confirm that you're staying on the team.`
+                      )
+                    : t(
+                        "ამ პერიოდში კლიენტი არ დაფიქსირებულა. საბოლოო გადაწყვეტილებას ადმინისტრატორი მიიღებს.",
+                        "No clients were recorded during this period. An administrator will make the final decision."
+                      )}
                 </p>
               </div>
             </div>
@@ -140,17 +157,17 @@ export function InternshipPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold">
-                  დღე {status.day}/{INTERN_DAYS} · დარჩენილი დრო
+                  {t("დღე", "Day")} {status.day}/{INTERN_DAYS} · {t("დარჩენილი დრო", "Time remaining")}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  დასრულდება: {formatDate(status.endsAt, { withTime: true })}
+                  {t("დასრულდება", "Ends")}: {formatDate(status.endsAt, { withTime: true })}
                 </p>
               </div>
               <div className="mt-4 grid grid-cols-4 gap-2 sm:gap-3" role="timer" aria-live="off">
-                <CountdownBlock value={days} label="დღე" />
-                <CountdownBlock value={hours} label="საათი" />
-                <CountdownBlock value={minutes} label="წუთი" />
-                <CountdownBlock value={seconds} label="წამი" />
+                <CountdownBlock value={days} label={t("დღე", "Days")} />
+                <CountdownBlock value={hours} label={t("საათი", "Hours")} />
+                <CountdownBlock value={minutes} label={t("წუთი", "Minutes")} />
+                <CountdownBlock value={seconds} label={t("წამი", "Seconds")} />
               </div>
               <div className="mt-5 flex gap-1.5" aria-hidden="true">
                 {Array.from({ length: INTERN_DAYS }).map((_, i) => (
@@ -163,8 +180,14 @@ export function InternshipPage() {
               <p className={cn("mt-5 flex items-center gap-2 text-sm font-medium", status.qualified && "text-emerald-800")}>
                 {status.qualified ? <CheckCircle2 className="size-4" /> : null}
                 {status.qualified
-                  ? `პირობა შესრულებულია: მოიყვანეთ ${status.clientCount} კლიენტი.`
-                  : `კლიენტები: ${status.clientCount}/${CLIENTS_REQUIRED} — ჯერ კლიენტი არ მოგიყვანიათ.`}
+                  ? t(
+                      `პირობა შესრულებულია: მოიყვანეთ ${status.clientCount} კლიენტი.`,
+                      `Requirement met: you brought in ${status.clientCount} ${status.clientCount === 1 ? "client" : "clients"}.`
+                    )
+                  : t(
+                      `კლიენტები: ${status.clientCount}/${CLIENTS_REQUIRED} — ჯერ კლიენტი არ მოგიყვანიათ.`,
+                      `Clients: ${status.clientCount}/${CLIENTS_REQUIRED} — you haven't brought in a client yet.`
+                    )}
               </p>
             </>
           )}
@@ -175,7 +198,7 @@ export function InternshipPage() {
         {status && !status.expired ? <AddClientForm /> : null}
 
         <section className="space-y-3">
-          <h2 className="font-semibold">ჩემი კლიენტები</h2>
+          <h2 className="font-semibold">{t("ჩემი კლიენტები", "My clients")}</h2>
           {clients.isPending ? (
             <Skeleton className="h-32 rounded-2xl" />
           ) : clients.error ? (
@@ -183,8 +206,8 @@ export function InternshipPage() {
           ) : !myClients.length ? (
             <EmptyState
               icon={Users}
-              title="კლიენტები ჯერ არ გყავთ"
-              description="როგორც კი კლიენტს მოიყვანთ, დაამატეთ ის აქ."
+              title={t("კლიენტები ჯერ არ გყავთ", "You have no clients yet")}
+              description={t("როგორც კი კლიენტს მოიყვანთ, დაამატეთ ის აქ.", "As soon as you bring in a client, add them here.")}
             />
           ) : (
             <ul className="divide-y rounded-2xl border bg-card">

@@ -3,6 +3,7 @@ import { Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 export function AdminCard({
@@ -41,15 +42,16 @@ export function RowActions({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const t = useT()
   return (
     <div className="flex items-center justify-end gap-1">
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label={`რედაქტირება: ${label}`}>
+          <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label={`${t("რედაქტირება", "Edit")}: ${label}`}>
             <Pencil />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>რედაქტირება</TooltipContent>
+        <TooltipContent>{t("რედაქტირება", "Edit")}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -57,13 +59,13 @@ export function RowActions({
             variant="ghost"
             size="icon-sm"
             onClick={onDelete}
-            aria-label={`წაშლა: ${label}`}
+            aria-label={`${t("წაშლა", "Delete")}: ${label}`}
             className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           >
             <Trash2 />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>წაშლა</TooltipContent>
+        <TooltipContent>{t("წაშლა", "Delete")}</TooltipContent>
       </Tooltip>
     </div>
   )
