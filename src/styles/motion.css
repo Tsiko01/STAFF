@@ -347,54 +347,6 @@ html[data-motion="on"] [data-tilt]:hover::after {
   box-shadow: 0 0 10px var(--light-core), 0 0 2px var(--light-core);
 }
 
-/* Cursor: lagging ring + pool of light + sparkle trail. */
-.lumen-cursor-ring,
-.lumen-cursor-glow,
-.lumen-cursor-trail {
-  position: fixed;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-  z-index: 80;
-}
-.lumen-cursor-ring {
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  border: 1.5px solid oklch(0.62 0.15 245 / 70%);
-  background: oklch(0.82 0.15 232 / 6%);
-  opacity: 0;
-  transition:
-    opacity 0.3s,
-    background-color 0.3s,
-    border-color 0.3s,
-    width 0.35s var(--ease-spring),
-    height 0.35s var(--ease-spring);
-  mix-blend-mode: multiply;
-}
-.lumen-cursor-ring[data-hover="1"] {
-  background: oklch(0.82 0.15 232 / 18%);
-  border-color: oklch(0.62 0.15 245 / 0%);
-}
-.lumen-cursor-glow {
-  z-index: 1;
-  width: 520px;
-  height: 520px;
-  border-radius: 999px;
-  background: radial-gradient(closest-side, oklch(0.88 0.12 232 / 30%), oklch(0.9 0.1 232 / 10%) 55%, transparent);
-  mix-blend-mode: multiply;
-  opacity: 0;
-  transition: opacity 0.6s;
-}
-.lumen-cursor-trail {
-  inset: 0;
-  z-index: 79;
-}
-html[data-cursor] .lumen-cursor-ring,
-html[data-cursor] .lumen-cursor-glow {
-  opacity: 1;
-}
-
 /* Click burst. */
 .lumen-burst {
   position: fixed;

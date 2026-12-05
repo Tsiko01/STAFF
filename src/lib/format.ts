@@ -220,7 +220,11 @@ export function errorMessage(error: unknown, fallback?: string) {
         "Some of the entered data is invalid or too long. Check the fields and try again."
       )
     }
-    if (/column .* does not exist|could not find the .* column/i.test(message)) {
+    if (
+      /column .* does not exist|could not find the .* column|could not find the (table|function)|relation .* does not exist|schema cache/i.test(
+        message
+      )
+    ) {
       return tr(
         "მონაცემთა ბაზა არ არის განახლებული. სთხოვეთ ადმინისტრატორს უახლესი მიგრაციის გაშვება.",
         "The database isn't up to date. Ask an administrator to run the latest migration."
