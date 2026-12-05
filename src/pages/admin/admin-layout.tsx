@@ -1,10 +1,12 @@
-import { Building2, ChartNoAxesCombined, GraduationCap, MessagesSquare, ShieldCheck, Users, Wallet } from "lucide-react"
+import { BadgeCheck, Building2, ChartNoAxesCombined, GraduationCap, MessagesSquare, ShieldCheck, Users, Wallet } from "lucide-react"
 import { NavLink, Outlet } from "react-router"
 
+import { useEmployeePerformance } from "@/lib/data"
 import { useT, type Text } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 const ADMIN_TABS: { to: string; label: Text; icon: typeof Wallet }[] = [
+  { to: "/admin/verification", label: ["კლიენტების დადასტურება", "Client verification"], icon: BadgeCheck },
   { to: "/admin/templates", label: ["შაბლონები", "Templates"], icon: MessagesSquare },
   { to: "/admin/pricing", label: ["ფასები", "Pricing"], icon: Wallet },
   { to: "/admin/staff", label: ["თანამშრომლები და როლები", "Staff & roles"], icon: Users },
@@ -15,6 +17,8 @@ const ADMIN_TABS: { to: string; label: Text; icon: typeof Wallet }[] = [
 
 export function AdminLayout() {
   const t = useT()
+  const performance = useEmployeePerformance()
+  const pending = (performance.data ?? []).reduce((sum, row) => sum + row.pending, 0)
   return (
     <div className="space-y-8">
       <header className="flex flex-col gap-6">
@@ -56,6 +60,14 @@ export function AdminLayout() {
               >
                 <Icon className="size-4" />
                 {t(...label)}
+                {to === "/admin/verification" && pending > 0 ? (
+                  <span
+                    className="min-w-5 rounded-full bg-amber-500 px-1.5 text-center text-[0.68rem] leading-5 font-semibold text-white tabular-nums"
+                    aria-label={t(`${pending} ელოდება შემოწმებას`, `${pending} pending`)}
+                  >
+                    {pending > 99 ? "99+" : pending}
+                  </span>
+                ) : null}
               </NavLink>
             ))}
           </div>

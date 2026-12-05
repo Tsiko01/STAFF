@@ -1,15 +1,24 @@
 import { useMemo, useState } from "react"
 import { BellRing, CheckCircle2, GraduationCap, Hourglass, Trash2, UserCheck, UserX, XCircle } from "lucide-react"
+import { Link } from "react-router"
 import { toast } from "sonner"
 
 import { AdminCard, ListSkeletonRows } from "@/components/admin/admin-ui"
+import { SubmissionStatusBadge } from "@/components/clients/submission-status"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
 import { EmptyState, ErrorState } from "@/components/common/states"
 import { UserAvatar } from "@/components/layout/user-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { useDecideIntern, useDeleteInternClient, useInternClients, useInternOverview, useProfiles } from "@/lib/data"
+import {
+  useClientSubmissions,
+  useDecideIntern,
+  useDeleteInternClient,
+  useInternClients,
+  useInternOverview,
+  useProfiles,
+} from "@/lib/data"
 import { errorMessage, formatDate } from "@/lib/format"
 import { useT } from "@/lib/i18n"
 import {
@@ -52,6 +61,7 @@ export function AdminInternsPage() {
   const profiles = useProfiles()
   const clients = useInternClients()
   const overview = useInternOverview()
+  const submissions = useClientSubmissions()
   const decide = useDecideIntern()
   const deleteClient = useDeleteInternClient()
   const now = useNow()
@@ -62,14 +72,14 @@ export function AdminInternsPage() {
   const interns = useMemo(() => {
     const list = (profiles.data ?? [])
       .filter((p) => p.role === "intern")
-      .map((p) => ({ profile: p, status: internshipStatus(p, clients.data ?? [], now) }))
+      .map((p) => ({ profile: p, status: internshipStatus(p, clients.data ?? [], now, submissions.data ?? []) }))
     // Decisions waiting first, then by time left.
     return list.sort(
       (a, b) =>
         Number(b.status?.expired ?? false) - Number(a.status?.expired ?? false) ||
         (a.status?.remainingMs ?? 0) - (b.status?.remainingMs ?? 0)
     )
-  }, [profiles.data, clients.data, now])
+  }, [profiles.data, clients.data, submissions.data, now])
 
   const awaiting = interns.filter((i) => i.status?.expired).length
   const active = interns.length - awaiting
@@ -106,8 +116,8 @@ export function AdminInternsPage() {
     }
   }
 
-  const isPending = profiles.isPending || clients.isPending
-  const error = profiles.error ?? clients.error
+  const isPending = profiles.isPending || clients.isPending || submissions.isPending
+  const error = profiles.error ?? clients.error ?? submissions.error
 
   return (
     <div className="space-y-6">
@@ -129,8 +139,8 @@ export function AdminInternsPage() {
       <AdminCard
         title={t("სტაჟიორები", "Interns")}
         description={t(
-          `სტაჟიორის როლის მინიჭებისას ავტომატურად იწყება ${INTERN_DAYS}-დღიანი ათვლა. ამ დროში სულ მცირე ${CLIENTS_REQUIRED} კლიენტი უნდა მოიყვანოს. სანამ კლიენტი არ ჰყავს, ყოველდღე ავტომატურად იღებს შეხსენებას; ვადის ამოწურვისას თქვენ მიიღებთ შეტყობინებას.`,
-          `Giving someone the intern role automatically starts a ${INTERN_DAYS}-day countdown. In that time they must bring in at least ${CLIENTS_REQUIRED} client. Until they do, they get an automatic reminder every day; when the time is up, you'll get a notification.`
+          `სტაჟიორის როლის მინიჭებისას ავტომატურად იწყება ${INTERN_DAYS}-დღიანი ათვლა. ამ დროში სულ მცირე ${CLIENTS_REQUIRED} კლიენტი უნდა მოიყვანოს. ${INTERN_DAYS} დღის განმავლობაში სტაჟიორი ყოველდღე ავტომატურად იღებს შეხსენებას, რამდენი დრო დარჩა; ვადის ამოწურვისას თქვენ მიიღებთ შეტყობინებას.`,
+          `Giving someone the intern role automatically starts a ${INTERN_DAYS}-day countdown. In that time they must bring in at least ${CLIENTS_REQUIRED} client. Every day of the ${INTERN_DAYS} days, the intern gets an automatic reminder of how much time is left; when the time is up, you'll get a notification.`
         )}
       >
         {isPending ? (
@@ -142,6 +152,7 @@ export function AdminInternsPage() {
             onRetry={() => {
               void profiles.refetch()
               void clients.refetch()
+              void submissions.refetch()
             }}
           />
         ) : !interns.length ? (
@@ -158,6 +169,7 @@ export function AdminInternsPage() {
           <ul className="divide-y">
             {interns.map(({ profile, status }) => {
               const theirClients = (clients.data ?? []).filter((c) => c.intern_id === profile.id)
+              const theirSubmissions = (submissions.data ?? []).filter((s) => s.employee_id === profile.id)
               const server = serverStatus.get(profile.id)
               return (
                 <li key={profile.id} className={cn("px-5 py-5 sm:px-6", status?.expired && "bg-secondary/40")}>
@@ -197,6 +209,14 @@ export function AdminInternsPage() {
                           <p className="text-xs text-muted-foreground">{t("კლიენტები", "Clients")}</p>
                           <p className={cn("font-semibold tabular-nums", status.qualified ? "text-emerald-700" : "text-foreground")}>
                             {status.clientCount}/{CLIENTS_REQUIRED}
+                            {status.pendingCount ? (
+                              <Link
+                                to="/admin/verification"
+                                className="ml-1.5 text-xs font-normal text-amber-700 hover:underline"
+                              >
+                                +{status.pendingCount} {t("შესამოწმებელი", "to verify")}
+                              </Link>
+                            ) : null}
                           </p>
                         </div>
                       </div>
@@ -229,6 +249,21 @@ export function AdminInternsPage() {
                             </TooltipTrigger>
                             <TooltipContent>{t("წაშლა", "Delete")}</TooltipContent>
                           </Tooltip>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+
+                  {theirSubmissions.length ? (
+                    <ul className="mt-3 space-y-1.5 rounded-xl border bg-card p-3 text-sm">
+                      {theirSubmissions.map((s) => (
+                        <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="min-w-0 flex-1 truncate">
+                            <span className="font-medium">{s.client_name}</span>
+                            <span className="text-muted-foreground"> · {s.client_phone}</span>
+                          </span>
+                          <SubmissionStatusBadge status={s.status} />
+                          <span className="shrink-0 text-xs text-muted-foreground">{formatDate(s.created_at)}</span>
                         </li>
                       ))}
                     </ul>

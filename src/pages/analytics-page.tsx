@@ -1,54 +1,113 @@
-import { ChartNoAxesCombined, Handshake, Send, Target, TrendingUp, Users } from "lucide-react"
+import { ArrowRight, Inbox, UserPlus } from "lucide-react"
+import { Link, Navigate } from "react-router"
 
-import { useT, type Text } from "@/lib/i18n"
+import { PerformanceOverview } from "@/components/analytics/performance-overview"
+import { SubmissionChartCard } from "@/components/analytics/submission-chart"
+import { SubmissionList } from "@/components/clients/submission-list"
+import { PageHeader, SectionHeading } from "@/components/common/page-header"
+import { EmptyState, ErrorState } from "@/components/common/states"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useClientSubmissions, useEmployeePerformance } from "@/lib/data"
+import { useT } from "@/lib/i18n"
+import { useAuth } from "@/providers/auth-provider"
 
-const UPCOMING: { icon: typeof Send; label: Text }[] = [
-  { icon: Send, label: ["დაკავშირებული კლიენტები", "Clients contacted"] },
-  { icon: Handshake, label: ["LUMEN-ში მოყვანილი კლიენტები", "Clients brought to LUMEN"] },
-  { icon: Target, label: ["წარმატებული გარიგებები", "Successful deals"] },
-  { icon: TrendingUp, label: ["თვიური შედეგები", "Monthly results"] },
-  { icon: Users, label: ["გუნდის აქტივობა", "Team activity"] },
-]
+const RECENT = 6
 
+/**
+ * Personal analytics for staff and interns. RLS guarantees the queries here
+ * only ever return the signed-in person's own rows. Admins use the
+ * company-wide dashboard in the admin panel instead.
+ */
 export function AnalyticsPage() {
+  const { profile, isAdmin } = useAuth()
   const t = useT()
+  const performance = useEmployeePerformance(!isAdmin)
+  const submissions = useClientSubmissions({ enabled: !isAdmin })
+
+  if (isAdmin) return <Navigate to="/admin/analytics" replace />
+  if (!profile) return null
+
+  const mine = performance.data?.find((p) => p.employee_id === profile.id)
+  const recent = (submissions.data ?? []).filter((s) => s.employee_id === profile.id).slice(0, RECENT)
+  const error = performance.error ?? submissions.error
+
   return (
-    <div className="flex min-h-[calc(100svh-12rem)] items-center justify-center">
-      <section className="relative w-full max-w-2xl overflow-hidden rounded-3xl border bg-card px-6 py-14 text-center sm:px-14 sm:py-20">
-        <div className="lumen-glow absolute inset-0" aria-hidden="true" />
-        <div className="lumen-dots absolute inset-0 opacity-40 [mask-image:radial-gradient(closest-side,black,transparent)]" aria-hidden="true" />
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow={t("ანალიტიკა", "Analytics")}
+        title={t("ჩემი შედეგები", "My performance")}
+        description={t(
+          "თქვენი მოყვანილი კლიენტები და მათი სტატუსი. შედეგებში ითვლება მხოლოდ ადმინისტრატორის მიერ დადასტურებული კლიენტები.",
+          "The clients you've brought in and their status. Only clients approved by an administrator count toward your results."
+        )}
+        actions={
+          <Button asChild>
+            <Link to="/clients">
+              <UserPlus data-icon="inline-start" />
+              {t("ახალი კლიენტის რეგისტრაცია", "Register a new client")}
+            </Link>
+          </Button>
+        }
+      />
 
-        <div className="relative">
-          <div className="relative mx-auto mb-8 flex size-24 items-center justify-center">
-            <span className="absolute inset-0 rounded-[1.75rem] bg-lumen/20 blur-xl" aria-hidden="true" />
-            <span className="relative flex size-24 items-center justify-center rounded-[1.75rem] bg-primary text-lumen shadow-lg">
-              <ChartNoAxesCombined className="size-10" strokeWidth={1.75} />
-            </span>
-          </div>
-
-          <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-            {t("ანალიტიკა", "Analytics")}
-          </p>
-          <h1 className="mt-3 font-display text-5xl tracking-tight sm:text-6xl">{t("მალე", "Coming soon")}</h1>
-          <p className="mx-auto mt-4 max-w-md text-[0.95rem] leading-relaxed text-muted-foreground">
-            {t(
-              "ამ განყოფილებაზე ახლა ვმუშაობთ. მალე აქედან შეძლებთ თვალი ადევნოთ თქვენს შედეგებს, მოზიდულ კლიენტებსა და აქტივობას.",
-              "We're working on this section right now. Soon you'll be able to track your results, the clients you bring in and your activity from here."
-            )}
-          </p>
-
-          <ul className="mt-10 flex flex-wrap justify-center gap-2" aria-label={t("დაგეგმილი ფუნქციები", "Planned features")}>
-            {UPCOMING.map(({ icon: Icon, label }) => (
-              <li
-                key={label[1]}
-                className="flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1.5 text-xs font-medium text-muted-foreground"
-              >
-                <Icon className="size-3.5" />
-                {t(...label)}
-              </li>
-            ))}
-          </ul>
+      {error ? (
+        <ErrorState
+          error={error}
+          onRetry={() => {
+            void performance.refetch()
+            void submissions.refetch()
+          }}
+        />
+      ) : performance.isPending ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-28 rounded-2xl" />
+          ))}
         </div>
+      ) : (
+        <PerformanceOverview perf={mine} />
+      )}
+
+      <SubmissionChartCard employeeId={profile.id} />
+
+      <section className="space-y-3">
+        <SectionHeading
+          title={t("ბოლო განაცხადები", "Recent client submissions")}
+          description={t("სტატუსი და გაგზავნის თარიღი", "Status and submission date")}
+          actions={
+            recent.length ? (
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/clients">
+                  {t("ყველას ნახვა", "View all")}
+                  <ArrowRight data-icon="inline-end" />
+                </Link>
+              </Button>
+            ) : null
+          }
+        />
+        {submissions.isPending ? (
+          <Skeleton className="h-40 rounded-2xl" />
+        ) : !recent.length ? (
+          <EmptyState
+            icon={Inbox}
+            title={t("განაცხადები ჯერ არ გაქვთ", "No submissions yet")}
+            description={t(
+              "როცა კლიენტს მოიყვანთ, დაარეგისტრირეთ ის — ადმინისტრატორის დადასტურების შემდეგ აქ გამოჩნდება თქვენს შედეგებში.",
+              "When you bring in a client, register them — once an administrator approves it, it shows up in your results here."
+            )}
+            action={
+              <Button asChild size="sm">
+                <Link to="/clients">
+                  <UserPlus data-icon="inline-start" />
+                  {t("კლიენტის რეგისტრაცია", "Register a client")}
+                </Link>
+              </Button>
+            }
+          />
+        ) : (
+          <SubmissionList submissions={recent} />
+        )}
       </section>
     </div>
   )

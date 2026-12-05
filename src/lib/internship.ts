@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { tr } from "@/lib/i18n"
-import type { InternClient, Profile } from "@/types/database"
+import type { ClientSubmission, InternClient, Profile } from "@/types/database"
 
 /** Interns must bring in a client within this many days of getting the role. */
 export const INTERN_DAYS = 7
@@ -14,27 +14,37 @@ export type InternshipStatus = {
   endsAt: Date
   remainingMs: number
   expired: boolean
-  /** Clients recorded inside the 7-day window. */
+  /** Clients inside the 7-day window: legacy entries plus approved submissions. */
   clientCount: number
+  /** Submissions inside the window still waiting for an administrator. */
+  pendingCount: number
   qualified: boolean
   /** 1-based day of the trial, capped at INTERN_DAYS. */
   day: number
 }
 
-/** Null when the profile has no trial (not an intern, or the start time is missing). */
+/**
+ * Null when the profile has no trial (not an intern, or the start time is missing).
+ * Mirrors public.intern_overview: only approved submissions count as clients.
+ */
 export function internshipStatus(
   profile: Pick<Profile, "id" | "intern_started_at">,
   clients: InternClient[],
-  now = Date.now()
+  now = Date.now(),
+  submissions: ClientSubmission[] = []
 ): InternshipStatus | null {
   if (!profile.intern_started_at) return null
   const startedAt = new Date(profile.intern_started_at)
   const endsAt = new Date(startedAt.getTime() + INTERN_DAYS * DAY_MS)
-  const clientCount = clients.filter((c) => {
-    if (c.intern_id !== profile.id) return false
-    const t = new Date(c.created_at).getTime()
+  const inWindow = (iso: string) => {
+    const t = new Date(iso).getTime()
     return t >= startedAt.getTime() && t <= endsAt.getTime()
-  }).length
+  }
+  const mine = submissions.filter((s) => s.employee_id === profile.id && inWindow(s.created_at))
+  const clientCount =
+    clients.filter((c) => c.intern_id === profile.id && inWindow(c.created_at)).length +
+    mine.filter((s) => s.status === "approved").length
+  const pendingCount = mine.filter((s) => s.status === "pending").length
   const remainingMs = Math.max(0, endsAt.getTime() - now)
   return {
     startedAt,
@@ -42,6 +52,7 @@ export function internshipStatus(
     remainingMs,
     expired: remainingMs === 0,
     clientCount,
+    pendingCount,
     qualified: clientCount >= CLIENTS_REQUIRED,
     day: Math.min(INTERN_DAYS, Math.floor((now - startedAt.getTime()) / DAY_MS) + 1),
   }

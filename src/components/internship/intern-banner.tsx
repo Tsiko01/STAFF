@@ -2,7 +2,7 @@ import { CheckCircle2, Hourglass, TimerOff, UserPlus } from "lucide-react"
 import { Link } from "react-router"
 
 import { Button } from "@/components/ui/button"
-import { useInternClients } from "@/lib/data"
+import { useClientSubmissions, useInternClients } from "@/lib/data"
 import { useT } from "@/lib/i18n"
 import {
   CLIENTS_REQUIRED,
@@ -18,10 +18,11 @@ import { useAuth } from "@/providers/auth-provider"
 export function InternBanner() {
   const { profile, isIntern } = useAuth()
   const clients = useInternClients(isIntern)
+  const submissions = useClientSubmissions({ enabled: isIntern })
   const now = useNow()
   const t = useT()
 
-  const status = profile && isIntern ? internshipStatus(profile, clients.data ?? [], now) : null
+  const status = profile && isIntern ? internshipStatus(profile, clients.data ?? [], now, submissions.data ?? []) : null
 
   if (!status) return null
 
@@ -73,9 +74,12 @@ export function InternBanner() {
                     `კლიენტები: ${status.clientCount}/${CLIENTS_REQUIRED}`,
                     `Clients: ${status.clientCount}/${CLIENTS_REQUIRED}`
                   )}
+              {status.pendingCount
+                ? t(` · ${status.pendingCount} ელოდება შემოწმებას`, ` · ${status.pendingCount} pending verification`)
+                : null}
             </span>
             <Button asChild size="sm" variant={status.qualified ? "outline" : "default"} className="ml-auto h-7">
-              <Link to="/internship">
+              <Link to="/clients">
                 <UserPlus data-icon="inline-start" />
                 {t("კლიენტის დამატება", "Add client")}
               </Link>

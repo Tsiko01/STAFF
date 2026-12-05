@@ -6,8 +6,10 @@ import { toast } from "sonner"
 import { LumenLogo } from "@/components/brand/lumen-logo"
 import { FullScreenLoader } from "@/components/common/full-screen-loader"
 import { LanguageToggle } from "@/components/i18n/language-toggle"
+import { LightField } from "@/components/motion/light-field"
 import { Button } from "@/components/ui/button"
 import { errorMessage } from "@/lib/format"
+import { MOTION_ENABLED } from "@/lib/motion"
 import { useT, type Text } from "@/lib/i18n"
 import { rememberReturnTo } from "@/lib/session"
 import { isSupabaseConfigured } from "@/lib/supabase"
@@ -81,9 +83,22 @@ export function LoginPage() {
       <LanguageToggle className="absolute top-4 right-4 z-10" />
 
       {/* Brand panel */}
-      <aside className="relative hidden overflow-hidden border-r bg-secondary/60 lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div className="lumen-dots absolute inset-0 opacity-60" aria-hidden="true" />
-        <div className="lumen-glow absolute inset-0" aria-hidden="true" />
+      <aside
+        data-reveal-root
+        className="relative hidden overflow-hidden border-r bg-secondary/60 lg:flex lg:flex-col lg:justify-between lg:p-12"
+      >
+        <div className="lumen-dots absolute inset-0 opacity-60" aria-hidden="true" data-no-reveal data-parallax="0.15" />
+        <div className="lumen-glow absolute inset-0" aria-hidden="true" data-no-reveal />
+        {MOTION_ENABLED ? (
+          <>
+            <div className="lumen-aurora" aria-hidden="true" data-no-reveal>
+              <span />
+              <span />
+              <span />
+            </div>
+            <LightField />
+          </>
+        ) : null}
         <LumenLogo subtitle={t("თანამშრომლების პლატფორმა", "Staff platform")} className="relative" />
 
         <div className="relative max-w-md space-y-8">
@@ -122,8 +137,18 @@ export function LoginPage() {
       </aside>
 
       {/* Sign-in */}
-      <main className="flex flex-col items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
+      <main data-reveal-root className="relative flex flex-col items-center justify-center overflow-hidden px-6 py-12">
+        {MOTION_ENABLED ? (
+          <div className="lumen-aurora opacity-40 lg:opacity-25" aria-hidden="true" data-no-reveal>
+            <span />
+            <span />
+            <span />
+          </div>
+        ) : null}
+        <div
+          className={MOTION_ENABLED ? "lumen-signin-card w-full max-w-md" : "w-full max-w-sm"}
+          data-tilt={MOTION_ENABLED || undefined}
+        >
           <LumenLogo subtitle={t("თანამშრომლების პლატფორმა", "Staff platform")} className="mb-12 lg:hidden" />
 
           <p className="text-xs font-semibold tracking-[0.18em] text-lumen-strong uppercase">

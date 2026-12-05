@@ -1,4 +1,4 @@
-import { GraduationCap, LogOut, ShieldCheck, UserRound } from "lucide-react"
+import { GraduationCap, LogOut, ShieldCheck, UserPlus, UserRound } from "lucide-react"
 import { NavLink, useLocation } from "react-router"
 
 import { LumenLogo, LumenMark } from "@/components/brand/lumen-logo"
@@ -86,6 +86,9 @@ export function AppSidebar() {
             <SidebarMenu className="gap-1">
               {isIntern
                 ? renderItem({ title: ["ჩემი სტაჟირება", "My internship"], to: "/internship", icon: GraduationCap })
+                : null}
+              {!isAdmin
+                ? renderItem({ title: ["კლიენტის რეგისტრაცია", "Register a client"], to: "/clients", icon: UserPlus })
                 : null}
               {WORKSPACE_NAV.map(renderItem)}
             </SidebarMenu>

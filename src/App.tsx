@@ -6,9 +6,11 @@ import { FullScreenLoader } from "@/components/common/full-screen-loader"
 import { AppLayout } from "@/components/layout/app-layout"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useT } from "@/lib/i18n"
+import { MOTION_ENABLED, MOTION_TOGGLEABLE } from "@/lib/motion"
 import { AboutPage } from "@/pages/about-page"
 import { AnalyticsPage } from "@/pages/analytics-page"
 import { AuthCallbackPage } from "@/pages/auth-callback-page"
+import { ClientsPage } from "@/pages/clients-page"
 import { LoginPage } from "@/pages/login-page"
 import { MessagesPage } from "@/pages/messages-page"
 import { NotFoundPage } from "@/pages/not-found-page"
@@ -33,8 +35,25 @@ const AdminInternsPage = lazy(() =>
 const AdminAnalyticsPage = lazy(() =>
   import("@/pages/admin/admin-analytics-page").then((m) => ({ default: m.AdminAnalyticsPage }))
 )
+const AdminVerificationPage = lazy(() =>
+  import("@/pages/admin/admin-verification-page").then((m) => ({ default: m.AdminVerificationPage }))
+)
+const AdminEmployeePage = lazy(() =>
+  import("@/pages/admin/admin-employee-page").then((m) => ({ default: m.AdminEmployeePage }))
+)
 const AdminCompanyPage = lazy(() =>
   import("@/pages/admin/admin-company-page").then((m) => ({ default: m.AdminCompanyPage }))
+)
+
+// Motion preview (local development only, see src/lib/motion.ts).
+const MotionLayer = lazy(() =>
+  import("@/components/motion/motion-layer").then((m) => ({ default: m.MotionLayer }))
+)
+const MotionToggle = lazy(() =>
+  import("@/components/motion/motion-toggle").then((m) => ({ default: m.MotionToggle }))
+)
+const DesignPreviewPage = lazy(() =>
+  import("@/pages/design-preview-page").then((m) => ({ default: m.DesignPreviewPage }))
 )
 
 function AdminFallback() {
@@ -50,8 +69,24 @@ function AdminFallback() {
 export function App() {
   return (
     <BrowserRouter>
+      {MOTION_ENABLED ? (
+        <Suspense fallback={null}>
+          <MotionLayer />
+        </Suspense>
+      ) : null}
+      {MOTION_TOGGLEABLE ? (
+        <Suspense fallback={null}>
+          <MotionToggle />
+        </Suspense>
+      ) : null}
       <Suspense fallback={<FullScreenLoader />}>
         <Routes>
+          {import.meta.env.DEV ? (
+            // Dev-only design preview: the real layout with sample content, no sign-in needed.
+            <Route path="preview" element={<AppLayout />}>
+              <Route index element={<DesignPreviewPage />} />
+            </Route>
+          ) : null}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
@@ -61,6 +96,7 @@ export function App() {
               <Route path="messages" element={<MessagesPage />} />
               <Route path="pricing" element={<PricingPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="clients" element={<ClientsPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route path="internship" element={<InternshipPage />} />
 
@@ -79,7 +115,9 @@ export function App() {
                   <Route path="staff" element={<Suspense fallback={<AdminFallback />}><AdminStaffPage /></Suspense>} />
                   <Route path="interns" element={<Suspense fallback={<AdminFallback />}><AdminInternsPage /></Suspense>} />
                   <Route path="company" element={<Suspense fallback={<AdminFallback />}><AdminCompanyPage /></Suspense>} />
+                  <Route path="verification" element={<Suspense fallback={<AdminFallback />}><AdminVerificationPage /></Suspense>} />
                   <Route path="analytics" element={<Suspense fallback={<AdminFallback />}><AdminAnalyticsPage /></Suspense>} />
+                  <Route path="analytics/:employeeId" element={<Suspense fallback={<AdminFallback />}><AdminEmployeePage /></Suspense>} />
                 </Route>
               </Route>
 

@@ -1,17 +1,24 @@
 import { useMemo } from "react"
-import { Hourglass, TrendingDown, TrendingUp, Trophy } from "lucide-react"
+import { ArrowRight, Hourglass, TrendingDown, TrendingUp, Trophy, Users } from "lucide-react"
+import { Link } from "react-router"
 
 import { AdminCard } from "@/components/admin/admin-ui"
-import { ErrorState } from "@/components/common/states"
+import { StatTile } from "@/components/analytics/stat-tile"
+import { SubmissionChartCard } from "@/components/analytics/submission-chart"
+import { STATUS_META } from "@/lib/submission-status"
+import { EmptyState, ErrorState } from "@/components/common/states"
 import { UserAvatar } from "@/components/layout/user-avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   useCategories,
+  useClientSubmissions,
+  useEmployeePerformance,
   useInternClients,
   usePackages,
   usePaymentOptions,
   useProfiles,
+  useSubmissionSeries,
   useTemplates,
 } from "@/lib/data"
 import { formatPrice, monthName } from "@/lib/format"
@@ -19,7 +26,7 @@ import { useLang, useT, type Text } from "@/lib/i18n"
 import { localizePackage } from "@/lib/localize"
 import { internshipStatus } from "@/lib/internship"
 import { cn } from "@/lib/utils"
-import type { AppRole } from "@/types/database"
+import type { AppRole, EmployeePerformance } from "@/types/database"
 
 const MONTHS_SHOWN = 6
 
@@ -45,26 +52,6 @@ function countByMonth(dates: string[]): MonthBucket[] {
 // -----------------------------------------------------------------------------
 // Building blocks
 // -----------------------------------------------------------------------------
-
-function StatTile({
-  label,
-  value,
-  note,
-  highlight,
-}: {
-  label: string
-  value: React.ReactNode
-  note?: React.ReactNode
-  highlight?: boolean
-}) {
-  return (
-    <div className={cn("rounded-2xl border bg-card p-4 sm:p-5", highlight && "border-lumen/60 bg-lumen-soft/60")}>
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 font-display text-4xl leading-none tracking-tight tabular-nums">{value}</p>
-      {note ? <div className="mt-2 text-xs text-muted-foreground">{note}</div> : null}
-    </div>
-  )
-}
 
 /** Single-series column chart: one bar per month, hover for the exact value. */
 function MonthlyColumns({ data, unit }: { data: MonthBucket[]; unit: string }) {
@@ -163,9 +150,26 @@ const ROLE_ROWS: { role: AppRole; label: Text }[] = [
   { role: "pending", label: ["ელოდება დადასტურებას", "Awaiting approval"] },
 ]
 
+function rate(value: number | null) {
+  return value === null ? "–" : `${Number.isInteger(value) ? value : value.toFixed(1)}%`
+}
+
+/** Ranked by approved clients, then by fewer rejections, then by name. */
+function rank(rows: EmployeePerformance[]) {
+  return [...rows].sort(
+    (a, b) =>
+      b.approved - a.approved ||
+      a.rejected - b.rejected ||
+      (a.full_name || a.email).localeCompare(b.full_name || b.email)
+  )
+}
+
 export function AdminAnalyticsPage() {
   const profiles = useProfiles()
   const clients = useInternClients()
+  const performance = useEmployeePerformance()
+  const submissions = useClientSubmissions()
+  const months = useSubmissionSeries(null, "month", 2)
   const templates = useTemplates()
   const categories = useCategories()
   const packages = usePackages()
@@ -175,48 +179,49 @@ export function AdminAnalyticsPage() {
 
   const stats = useMemo(() => {
     const people = profiles.data ?? []
+    const perf = performance.data ?? []
     const allClients = clients.data ?? []
-    const byId = new Map(people.map((p) => [p.id, p]))
+    const allSubmissions = submissions.data ?? []
 
     const roleCounts: Record<AppRole, number> = { admin: 0, staff: 0, intern: 0, pending: 0 }
     for (const p of people) roleCounts[p.role] += 1
 
-    const clientMonths = countByMonth(allClients.map((c) => c.created_at))
     const signupMonths = countByMonth(people.map((p) => p.created_at))
-
-    // Clients per person (anyone who ever logged one, even after leaving the intern role).
-    const perPerson = new Map<string, number>()
-    for (const c of allClients) perPerson.set(c.intern_id, (perPerson.get(c.intern_id) ?? 0) + 1)
-    const leaderboard = [...perPerson.entries()]
-      .map(([id, count]) => ({ profile: byId.get(id), id, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5)
 
     const internStatuses = people
       .filter((p) => p.role === "intern")
-      .map((p) => internshipStatus(p, allClients))
+      .map((p) => internshipStatus(p, allClients, undefined, allSubmissions))
       .filter((s) => s !== null)
     const internActive = internStatuses.filter((s) => !s.expired)
     const internExpired = internStatuses.filter((s) => s.expired)
 
-    const featured = (packages.data ?? []).find((p) => p.is_featured)
+    // Company totals are sums of the database's per-person rows.
+    const sum = (key: "approved" | "pending" | "rejected" | "approved_today" | "approved_this_week" | "total_submissions") =>
+      perf.reduce((total, row) => total + row[key], 0)
+    const approved = sum("approved")
+    const rejected = sum("rejected")
 
     return {
       roleCounts,
       members: roleCounts.admin + roleCounts.staff + roleCounts.intern,
-      totalClients: allClients.length,
-      clientMonths,
       signupMonths,
-      leaderboard,
       internActive: internActive.length,
       internActiveWithClient: internActive.filter((s) => s.qualified).length,
       internAwaiting: internExpired.length,
       internAwaitingQualified: internExpired.filter((s) => s.qualified).length,
-      featured,
+      featured: (packages.data ?? []).find((p) => p.is_featured),
+      ranked: rank(perf),
+      approved,
+      pending: sum("pending"),
+      rejected,
+      approvedToday: sum("approved_today"),
+      approvedWeek: sum("approved_this_week"),
+      totalSubmissions: sum("total_submissions"),
+      approvalRate: approved + rejected ? Math.round((1000 * approved) / (approved + rejected)) / 10 : null,
     }
-  }, [profiles.data, clients.data, packages.data])
+  }, [profiles.data, clients.data, packages.data, performance.data, submissions.data])
 
-  const queries = [profiles, clients, templates, categories, packages, paymentOptions]
+  const queries = [profiles, clients, performance, submissions, months, templates, categories, packages, paymentOptions]
   const error = queries.find((q) => q.error)?.error
 
   if (error) {
@@ -231,6 +236,7 @@ export function AdminAnalyticsPage() {
             <Skeleton key={i} className="h-28 rounded-2xl" />
           ))}
         </div>
+        <Skeleton className="h-80 rounded-2xl" />
         <div className="grid gap-6 lg:grid-cols-2">
           <Skeleton className="h-72 rounded-2xl" />
           <Skeleton className="h-72 rounded-2xl" />
@@ -239,89 +245,164 @@ export function AdminAnalyticsPage() {
     )
   }
 
-  const thisMonth = stats.clientMonths[stats.clientMonths.length - 1].value
-  const lastMonth = stats.clientMonths[stats.clientMonths.length - 2].value
+  const [lastMonth, thisMonth] = (months.data ?? []).map((m) => m.approved)
+  const top = stats.ranked.slice(0, 5)
+  const unnamed = t("უსახელო წევრი", "Unnamed member")
 
   return (
     <div className="space-y-6">
-      {/* Headline numbers */}
+      {/* Headline numbers: company-wide, approved clients only */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          label={t("გუნდის წევრები", "Team members")}
-          value={stats.members}
+          label={t("დადასტურებული კლიენტები (სულ)", "Approved clients (all time)")}
+          value={stats.approved}
+          icon={STATUS_META.approved.icon}
+          tone={STATUS_META.approved.text}
           note={t(
-            `${stats.roleCounts.admin} ადმინი · ${stats.roleCounts.staff} თანამშრომელი · ${stats.roleCounts.intern} სტაჟიორი`,
-            `${stats.roleCounts.admin} admin · ${stats.roleCounts.staff} staff · ${stats.roleCounts.intern} intern`
+            `დღეს ${stats.approvedToday} · ამ კვირაში ${stats.approvedWeek}`,
+            `Today ${stats.approvedToday} · This week ${stats.approvedWeek}`
           )}
         />
         <StatTile
-          label={t("მოყვანილი კლიენტები (სულ)", "Clients brought in (total)")}
-          value={stats.totalClients}
+          label={t("დადასტურებული ამ თვეში", "Approved this month")}
+          value={thisMonth ?? 0}
+          note={<Trend current={thisMonth ?? 0} previous={lastMonth ?? 0} />}
         />
+        <Link
+          to="/admin/verification"
+          className="rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={t("კლიენტების დადასტურებაზე გადასვლა", "Go to client verification")}
+        >
+          <StatTile
+            label={t("ელოდება შემოწმებას", "Pending verification")}
+            value={stats.pending}
+            icon={STATUS_META.pending.icon}
+            tone={STATUS_META.pending.text}
+            note={
+              <span className="inline-flex items-center gap-1">
+                {t("შემოწმება", "Review now")} <ArrowRight className="size-3" />
+              </span>
+            }
+            highlight={stats.pending > 0}
+          />
+        </Link>
         <StatTile
-          label={t("კლიენტები ამ თვეში", "Clients this month")}
-          value={thisMonth}
-          note={<Trend current={thisMonth} previous={lastMonth} />}
-        />
-        <StatTile
-          label={t("ელოდება დადასტურებას", "Awaiting approval")}
-          value={stats.roleCounts.pending + stats.internAwaiting}
+          label={t("დადასტურების მაჩვენებელი", "Approval rate")}
+          value={rate(stats.approvalRate)}
           note={t(
-            `${stats.roleCounts.pending} ახალი რეგისტრაცია · ${stats.internAwaiting} სტაჟიორი`,
-            `${stats.roleCounts.pending} new sign-up${stats.roleCounts.pending === 1 ? "" : "s"} · ${stats.internAwaiting} intern${stats.internAwaiting === 1 ? "" : "s"}`
+            `${stats.rejected} უარყოფილი · ${stats.totalSubmissions} განაცხადი სულ`,
+            `${stats.rejected} rejected · ${stats.totalSubmissions} submissions total`
           )}
-          highlight={stats.roleCounts.pending + stats.internAwaiting > 0}
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <SubmissionChartCard employeeId={null} title={t("კომპანიის კლიენტების მოზიდვა", "Company client acquisition")} />
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
         <AdminCard
-          title={t("მოყვანილი კლიენტები", "Clients brought in")}
-          description={t(`ბოლო ${MONTHS_SHOWN} თვე`, `Last ${MONTHS_SHOWN} months`)}
+          title={t("ლიდერბორდი", "Leaderboard")}
+          description={t("რეიტინგი დადასტურებული კლიენტების მიხედვით", "Ranked by approved clients")}
         >
-          <MonthlyColumns data={stats.clientMonths} unit={t("კლიენტი", "clients")} />
+          {top.length && top[0].approved > 0 ? (
+            <ol className="divide-y">
+              {top.map((row, i) => (
+                <li key={row.employee_id}>
+                  <Link
+                    to={`/admin/analytics/${row.employee_id}`}
+                    className="flex items-center gap-3 px-5 py-3 outline-none hover:bg-secondary/50 focus-visible:bg-secondary/50 sm:px-6"
+                  >
+                    <span
+                      className={cn(
+                        "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                        i === 0 ? "bg-lumen-soft text-lumen-strong ring-1 ring-lumen/40" : "bg-secondary"
+                      )}
+                    >
+                      {i === 0 ? <Trophy className="size-3.5" /> : i + 1}
+                    </span>
+                    <UserAvatar profile={row} className="size-8" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{row.full_name || row.email || unnamed}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {row.role === "intern" ? t("სტაჟიორი", "Intern") : row.role === "staff" ? t("თანამშრომელი", "Staff") : null}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold tabular-nums">{row.approved}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="px-6 py-10 text-center text-sm text-muted-foreground">
+              {t("დადასტურებული კლიენტები ჯერ არ არის.", "No approved clients yet.")}
+            </p>
+          )}
         </AdminCard>
+
+        <AdminCard
+          title={t("ინდივიდუალური შედეგები", "Individual performance")}
+          description={t("აირჩიეთ თანამშრომელი დეტალური ანალიტიკისთვის", "Select a person for detailed analytics")}
+        >
+          {!stats.ranked.length ? (
+            <EmptyState
+              className="m-5"
+              icon={Users}
+              title={t("თანამშრომლები ჯერ არ არის", "No staff or interns yet")}
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="py-2 pr-2 pl-5 font-medium sm:pl-6">#</th>
+                    <th className="px-2 py-2 font-medium">{t("სახელი", "Name")}</th>
+                    <th className="px-2 py-2 text-right font-medium">{t("დადასტ.", "Approved")}</th>
+                    <th className="px-2 py-2 text-right font-medium">{t("მოლოდინში", "Pending")}</th>
+                    <th className="px-2 py-2 text-right font-medium">{t("უარყ.", "Rejected")}</th>
+                    <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">{t("ამ თვეში", "Month")}</th>
+                    <th className="py-2 pr-5 pl-2 text-right font-medium sm:pr-6">{t("მაჩვ.", "Rate")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {stats.ranked.map((row, i) => (
+                    <tr key={row.employee_id} className="hover:bg-secondary/40">
+                      <td className="py-2.5 pr-2 pl-5 text-muted-foreground tabular-nums sm:pl-6">{i + 1}</td>
+                      <td className="max-w-0 px-2 py-2.5">
+                        <Link
+                          to={`/admin/analytics/${row.employee_id}`}
+                          className="flex min-w-32 items-center gap-2 font-medium hover:underline"
+                        >
+                          <UserAvatar profile={row} className="size-6" />
+                          <span className="truncate">{row.full_name || row.email || unnamed}</span>
+                        </Link>
+                      </td>
+                      <td className="px-2 py-2.5 text-right font-semibold tabular-nums">{row.approved}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{row.pending}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{row.rejected}</td>
+                      <td className="hidden px-2 py-2.5 text-right tabular-nums sm:table-cell">{row.approved_this_month}</td>
+                      <td className="py-2.5 pr-5 pl-2 text-right tabular-nums sm:pr-6">{rate(row.approval_rate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminCard>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
         <AdminCard
           title={t("ახალი წევრები", "New members")}
           description={t(`Google-ით რეგისტრაციები, ბოლო ${MONTHS_SHOWN} თვე`, `Google sign-ups, last ${MONTHS_SHOWN} months`)}
         >
           <MonthlyColumns data={stats.signupMonths} unit={t("რეგისტრაცია", "sign-ups")} />
         </AdminCard>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
         <AdminCard
-          title={t("საუკეთესო შედეგები", "Top performers")}
-          description={t("ვინ მოიყვანა ყველაზე მეტი კლიენტი", "Who brought in the most clients")}
-        >
-          {stats.leaderboard.length ? (
-            <ol className="divide-y">
-              {stats.leaderboard.map((row, i) => (
-                <li key={row.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
-                  <span
-                    className={cn(
-                      "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
-                      i === 0 ? "bg-lumen-soft text-lumen-strong ring-1 ring-lumen/40" : "bg-secondary"
-                    )}
-                  >
-                    {i === 0 ? <Trophy className="size-3.5" /> : i + 1}
-                  </span>
-                  <UserAvatar profile={row.profile ?? null} className="size-8" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      {row.profile?.full_name || row.profile?.email || t("წაშლილი წევრი", "Deleted member")}
-                    </p>
-                  </div>
-                  <span className="text-sm font-semibold tabular-nums">{row.count}</span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="px-6 py-10 text-center text-sm text-muted-foreground">{t("კლიენტები ჯერ არ დაფიქსირებულა.", "No clients recorded yet.")}</p>
+          title={t("გუნდის შემადგენლობა", "Team breakdown")}
+          description={t(
+            `${stats.members} წევრი · ${stats.roleCounts.pending} ელოდება დადასტურებას`,
+            `${stats.members} members · ${stats.roleCounts.pending} awaiting approval`
           )}
-        </AdminCard>
-
-        <AdminCard title={t("გუნდის შემადგენლობა", "Team breakdown")} description={t("წევრები როლების მიხედვით", "Members by role")}>
+        >
           <BarList
             rows={ROLE_ROWS.map(({ role, label }) => ({ key: role, label: t(...label), value: stats.roleCounts[role] }))}
           />

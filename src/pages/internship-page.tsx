@@ -1,17 +1,13 @@
-import { useState } from "react"
-import { CheckCircle2, Loader2, TimerOff, UserPlus, Users } from "lucide-react"
+import { CheckCircle2, Clock3, TimerOff, Users } from "lucide-react"
 import { Navigate } from "react-router"
-import { toast } from "sonner"
 
-import { FormField } from "@/components/common/form-field"
+import { SubmissionList } from "@/components/clients/submission-list"
+import { SubmitClientForm } from "@/components/clients/submit-client-form"
 import { PageHeader } from "@/components/common/page-header"
 import { EmptyState, ErrorState } from "@/components/common/states"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Textarea } from "@/components/ui/textarea"
-import { useAddInternClient, useInternClients } from "@/lib/data"
-import { errorMessage, formatDate } from "@/lib/format"
+import { useClientSubmissions, useInternClients } from "@/lib/data"
+import { formatDate } from "@/lib/format"
 import { useT } from "@/lib/i18n"
 import { CLIENTS_REQUIRED, INTERN_DAYS, internshipStatus, splitDuration, useNow } from "@/lib/internship"
 import { cn } from "@/lib/utils"
@@ -28,94 +24,19 @@ function CountdownBlock({ value, label }: { value: number; label: string }) {
   )
 }
 
-function AddClientForm() {
-  const add = useAddInternClient()
-  const t = useT()
-  const [name, setName] = useState("")
-  const [contact, setContact] = useState("")
-  const [note, setNote] = useState("")
-  const [error, setError] = useState<string>()
-
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault()
-    const trimmed = name.trim()
-    if (!trimmed) return setError(t("მიუთითეთ კლიენტის ან ბიზნესის სახელი.", "Enter the client's or business's name."))
-    if (trimmed.length > 160) return setError(t("გამოიყენეთ მაქსიმუმ 160 სიმბოლო.", "Use at most 160 characters."))
-    setError(undefined)
-    try {
-      await add.mutateAsync({ client_name: trimmed, contact: contact.trim(), note: note.trim() })
-      toast.success(t("კლიენტი დაემატა", "Client added"), {
-        description: t("ადმინისტრატორი ამას თავის პანელში დაინახავს.", "An administrator will see this in their panel."),
-      })
-      setName("")
-      setContact("")
-      setNote("")
-    } catch (err) {
-      toast.error(t("კლიენტის დამატება ვერ მოხერხდა", "Couldn't add client"), { description: errorMessage(err) })
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="grid gap-4 rounded-2xl border bg-card p-5 sm:p-6">
-      <div>
-        <h2 className="font-semibold">{t("მოყვანილი კლიენტის დამატება", "Add a client you brought in")}</h2>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "დაამატეთ კლიენტი, რომელიც LUMEN-ს თქვენი მეშვეობით დაუკავშირდა.",
-            "Add a client who contacted LUMEN through you."
-          )}
-        </p>
-      </div>
-      <FormField label={t("კლიენტი / ბიზნესი", "Client / business")} htmlFor="client-name" error={error}>
-        <Input
-          id="client-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={t("მაგ. კაფე „ლაზური“", "e.g. Café Lazuri")}
-          maxLength={160}
-          aria-invalid={Boolean(error)}
-        />
-      </FormField>
-      <FormField label={t("კონტაქტი", "Contact")} htmlFor="client-contact" optional>
-        <Input
-          id="client-contact"
-          value={contact}
-          onChange={(e) => setContact(e.target.value)}
-          placeholder={t("ტელეფონი ან ელფოსტა", "Phone or email")}
-          maxLength={160}
-        />
-      </FormField>
-      <FormField label={t("შენიშვნა", "Note")} htmlFor="client-note" optional>
-        <Textarea
-          id="client-note"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder={t("მაგ. დაინტერესებულია QR მენიუთი", "e.g. Interested in a QR menu")}
-          maxLength={1000}
-          className="min-h-20"
-        />
-      </FormField>
-      <div>
-        <Button type="submit" disabled={add.isPending}>
-          {add.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <UserPlus data-icon="inline-start" />}
-          {t("კლიენტის დამატება", "Add client")}
-        </Button>
-      </div>
-    </form>
-  )
-}
-
 export function InternshipPage() {
   const { profile, isIntern } = useAuth()
   const clients = useInternClients(isIntern)
+  const submissions = useClientSubmissions({ enabled: isIntern })
   const now = useNow()
   const t = useT()
 
   if (!isIntern || !profile) return <Navigate to="/" replace />
 
-  const status = internshipStatus(profile, clients.data ?? [], now)
+  const status = internshipStatus(profile, clients.data ?? [], now, submissions.data ?? [])
   const { days, hours, minutes, seconds } = splitDuration(status?.remainingMs ?? 0)
   const myClients = (clients.data ?? []).filter((c) => c.intern_id === profile.id)
+  const mySubmissions = (submissions.data ?? []).filter((s) => s.employee_id === profile.id)
 
   return (
     <div className="space-y-8">
@@ -189,27 +110,48 @@ export function InternshipPage() {
                       `Clients: ${status.clientCount}/${CLIENTS_REQUIRED} — you haven't brought in a client yet.`
                     )}
               </p>
+              {status.pendingCount ? (
+                <p className="mt-2 flex items-center gap-2 text-sm text-amber-800">
+                  <Clock3 className="size-4" />
+                  {t(
+                    `${status.pendingCount} კლიენტი ელოდება ადმინისტრატორის დადასტურებას. დადასტურებამდე ის არ ჩაითვლება.`,
+                    `${status.pendingCount} ${status.pendingCount === 1 ? "client is" : "clients are"} waiting for an administrator's approval and won't count until approved.`
+                  )}
+                </p>
+              ) : null}
             </>
           )}
         </section>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] lg:items-start">
-        {status && !status.expired ? <AddClientForm /> : null}
+        {status && !status.expired ? <SubmitClientForm /> : null}
 
         <section className="space-y-3">
           <h2 className="font-semibold">{t("ჩემი კლიენტები", "My clients")}</h2>
-          {clients.isPending ? (
+          {clients.isPending || submissions.isPending ? (
             <Skeleton className="h-32 rounded-2xl" />
-          ) : clients.error ? (
-            <ErrorState error={clients.error} onRetry={() => void clients.refetch()} />
-          ) : !myClients.length ? (
+          ) : clients.error || submissions.error ? (
+            <ErrorState
+              error={clients.error ?? submissions.error}
+              onRetry={() => {
+                void clients.refetch()
+                void submissions.refetch()
+              }}
+            />
+          ) : !myClients.length && !mySubmissions.length ? (
             <EmptyState
               icon={Users}
               title={t("კლიენტები ჯერ არ გყავთ", "You have no clients yet")}
-              description={t("როგორც კი კლიენტს მოიყვანთ, დაამატეთ ის აქ.", "As soon as you bring in a client, add them here.")}
+              description={t(
+                "როგორც კი კლიენტს მოიყვანთ, დაარეგისტრირეთ ის — ადმინისტრატორის დადასტურების შემდეგ ჩაითვლება.",
+                "As soon as you bring in a client, register them — they count once an administrator approves them."
+              )}
             />
           ) : (
+            <div className="space-y-3">
+            {mySubmissions.length ? <SubmissionList submissions={mySubmissions} allowWithdraw /> : null}
+            {myClients.length ? (
             <ul className="divide-y rounded-2xl border bg-card">
               {myClients.map((c) => (
                 <li key={c.id} className="px-5 py-4">
@@ -222,6 +164,8 @@ export function InternshipPage() {
                 </li>
               ))}
             </ul>
+            ) : null}
+            </div>
           )}
         </section>
       </div>

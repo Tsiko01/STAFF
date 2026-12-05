@@ -60,7 +60,7 @@
 
 /* -------------------------------------------------------------------------
    LUMEN — light theme
-   Warm paper whites, ink-navy text, and a single "lumen" amber used for light.
+   Warm paper whites, ink-navy text, and a single "lumen" ocean blue used for light.
    ------------------------------------------------------------------------- */
 :root {
     --background: oklch(0.993 0.002 85);
@@ -75,14 +75,14 @@
     --secondary-foreground: oklch(0.235 0.022 262);
     --muted: oklch(0.967 0.004 85);
     --muted-foreground: oklch(0.5 0.014 262);
-    --accent: oklch(0.965 0.028 82);
-    --accent-foreground: oklch(0.36 0.06 60);
+    --accent: oklch(0.965 0.025 235);
+    --accent-foreground: oklch(0.38 0.08 245);
     --destructive: oklch(0.577 0.215 27);
     --border: oklch(0.918 0.005 85);
     --input: oklch(0.9 0.006 85);
-    --ring: oklch(0.79 0.13 75);
-    --chart-1: oklch(0.8 0.15 75);
-    --chart-2: oklch(0.6 0.12 60);
+    --ring: oklch(0.72 0.13 235);
+    --chart-1: oklch(0.75 0.14 232);
+    --chart-2: oklch(0.55 0.14 245);
     --chart-3: oklch(0.45 0.03 262);
     --chart-4: oklch(0.7 0.02 262);
     --chart-5: oklch(0.88 0.01 85);
@@ -95,13 +95,13 @@
     --sidebar-accent: oklch(1 0 0);
     --sidebar-accent-foreground: oklch(0.21 0.018 262);
     --sidebar-border: oklch(0.925 0.005 85);
-    --sidebar-ring: oklch(0.79 0.13 75);
+    --sidebar-ring: oklch(0.72 0.13 235);
 
     /* Brand light */
-    --lumen: oklch(0.82 0.15 78);
-    --lumen-strong: oklch(0.62 0.15 62);
-    --lumen-soft: oklch(0.975 0.03 85);
-    --lumen-glow: oklch(0.9 0.11 85 / 55%);
+    --lumen: oklch(0.75 0.14 232);
+    --lumen-strong: oklch(0.53 0.14 245);
+    --lumen-soft: oklch(0.975 0.02 230);
+    --lumen-glow: oklch(0.88 0.08 230 / 55%);
 }
 
 @layer base {

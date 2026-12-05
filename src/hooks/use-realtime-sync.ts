@@ -39,6 +39,12 @@ export function useRealtimeSync(userId: string | undefined) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
     })
 
+    // Submissions and reviews: lists, totals and charts all derive from this table.
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "client_submissions" }, () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.client_submissions })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
+    })
+
     // New reminders / decision notices show up in the bell straight away.
     channel.on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.notifications(userId) })

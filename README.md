@@ -13,9 +13,9 @@ Supabase (Google OAuth, Postgres, Row Level Security, Realtime)
 | Role        | Who                                         | Can                                                                 |
 | ----------- | ------------------------------------------- | ------------------------------------------------------------------- |
 | **pending** | Anyone who just signed up with Google       | Nothing yet: sees a "Waiting for approval" screen                   |
-| **intern**  | New members on a 7-day trial                | Everything staff can, plus a countdown and a page to log clients    |
-| **staff**   | Approved team members                       | About LUMEN, Client Messages, Pricing & Payments, Analytics, Profile |
-| **admin**   | Configured administrators                   | Everything above **plus** the Admin Panel                           |
+| **intern**  | New members on a 7-day trial                | Everything staff can, plus a countdown and a My internship page     |
+| **staff**   | Approved team members                       | About LUMEN, Client Messages, Pricing & Payments, Register a client, own Analytics, Profile |
+| **admin**   | Configured administrators                   | Everything above **plus** the Admin Panel (client verification, company-wide analytics) |
 
 - New Google accounts start as **pending**, so a stranger with a Google account can't read your
   prices. An admin approves them in **Admin Panel → Staff & roles**.
@@ -25,7 +25,9 @@ Supabase (Google OAuth, Postgres, Row Level Security, Realtime)
   (set by the database). The intern sees it on every page and records clients under **My
   internship** (the database only accepts clients during the 7 days). Everything else is automated
   by the database function `run_intern_automation()`, which `pg_cron` runs every 15 minutes:
-  - each trial day without a client, the intern gets a reminder (bell icon + pop-up);
+  - every day of the 7-day trial, the intern (never admins) gets a reminder (bell icon + pop-up)
+    saying how much time is left, plus where they stand: no client yet, a client waiting for
+    approval, or requirement met;
   - when the 7 days are up, the intern is told, and every admin gets a "decision needed" notice.
 
   **Admin Panel → Interns** shows each intern's countdown, clients, reminders sent and status. After
@@ -60,7 +62,7 @@ Six steps, about 20–30 minutes, all free. Do them in order.
 
 ### 2. Create the tables
 
-In your Supabase project, open **SQL Editor** in the left menu. Run these 3 files **in this
+In your Supabase project, open **SQL Editor** in the left menu. Run these files **in this
 order**. For each one: open the file, copy everything, paste it into the SQL Editor and click
 **Run**. Each should say **"Success"**.
 
@@ -72,6 +74,11 @@ order**. For each one: open the file, copy everything, paste it into the SQL Edi
    `lumen-intern-automation`. Check it under **Integrations → Cron** (or run
    `select * from cron.job;`). If pg_cron can't be enabled, reminders are still created whenever an
    intern or admin opens the app.
+5. Then the remaining files in the folder, in filename order (`…0400`, `…0500`, `…0600`), and
+   `supabase/migrations/20261204000700_client_submissions.sql`: client registration, admin
+   verification, notifications and analytics (see "Client submissions & analytics" below).
+6. `supabase/migrations/20261204000800_intern_daily_countdown.sql`: the daily "time left" reminder
+   for interns.
 
 Or with the Supabase CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 
@@ -153,6 +160,37 @@ Everything staff see is loaded from Supabase and editable in **Admin Panel**:
 Text fields support simple formatting: leave a blank line between paragraphs, and start lines with
 `- ` to make a bullet list. Changes appear for everyone immediately (Supabase Realtime).
 
+## Client submissions & analytics
+
+- **Register a client** (`/clients`, staff and interns): name, phone, service, referral date, notes.
+  Every submission is stored as **pending** and does **not** count toward anyone's results yet.
+  The person can withdraw it while it's still pending.
+- **Admin Panel → Client verification** (`/admin/verification`): every submission with filters
+  (status, employee, submission date, search). **Approve** credits the client to the employee;
+  **Reject** takes an optional reason that the employee sees. Admins get a bell notification for
+  each new submission; the employee is notified of the decision.
+- **Analytics** (`/analytics`): each staff member / intern sees only their own numbers: approved,
+  pending, rejected, today / this week / this month, approval rate, a daily / weekly / monthly
+  chart and recent submissions. Admins get the company-wide view at **Admin Panel → Analytics**:
+  totals, the company chart, a leaderboard and a per-person profile (`/admin/analytics/<id>`).
+- **Interns:** the 7-day trial counts *approved* submissions as clients (plus clients logged the
+  old way). The daily countdown reminder tells them when a client is still waiting for approval.
+
+How it's enforced (all in the database, migration `…0700`):
+
+- `client_submissions` has no `UPDATE` privilege for API users. The only way to change a status
+  is `review_client_submission()`, which checks the caller is an admin, locks the row, and only
+  accepts a submission that is still pending, so it can't be approved twice, even by two admins
+  at the same moment. A trigger also freezes a submission's status once it's reviewed, for
+  everyone. Admins can't review their own submissions (and admins can't submit).
+- A client's phone number can be **approved for only one person**; the verification page flags
+  duplicates before you approve.
+- Statistics are computed by the database from the submissions themselves (view
+  `employee_performance`, function `client_submission_series()`); nothing is stored as a counter
+  or sent from the browser. RLS means staff and interns only ever receive their own rows.
+- Days, weeks (Monday start) and months follow Georgian time (Asia/Tbilisi). "Brought in today /
+  this week / this month" counts approved clients by their **referral date**.
+
 ## Project structure
 
 ```
@@ -166,7 +204,7 @@ src/
     ui/           shadcn/ui components
   hooks/          realtime sync, mobile detection
   lib/            Supabase client, data hooks (TanStack Query), session & formatting helpers
-  pages/          About, Messages, Pricing, Analytics, Profile, Login, …
+  pages/          About, Messages, Pricing, Analytics, Register a client, Profile, Login, …
     admin/        Admin Panel sections (lazy-loaded, admins only)
   providers/      auth provider (session, profile, role)
   types/          database types

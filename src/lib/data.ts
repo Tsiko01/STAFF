@@ -5,8 +5,11 @@ import { supabase } from "@/lib/supabase"
 import type {
   AppNotification,
   AppRole,
+  ClientSubmission,
+  ClientSubmissionInput,
   CompanyInfo,
   Database,
+  EmployeePerformance,
   InternClient,
   InternClientInput,
   InternOverview,
@@ -15,6 +18,8 @@ import type {
   PaymentOption,
   PricingPackage,
   Profile,
+  SeriesGranularity,
+  SeriesPoint,
 } from "@/types/database"
 
 type Tables = Database["public"]["Tables"]
@@ -37,6 +42,12 @@ export const queryKeys = {
   intern_clients: ["intern_clients"] as const,
   intern_overview: ["intern_overview"] as const,
   notifications: (userId: string | undefined) => ["notifications", userId] as const,
+  /** Prefix for every submissions-related query (lists, performance, series). */
+  client_submissions: ["client_submissions"] as const,
+  submissionList: (employeeId: string | null) => ["client_submissions", "list", employeeId] as const,
+  employeePerformance: ["client_submissions", "performance"] as const,
+  submissionSeries: (employeeId: string | null, granularity: SeriesGranularity, points: number) =>
+    ["client_submissions", "series", employeeId, granularity, points] as const,
 }
 
 // -----------------------------------------------------------------------------
@@ -182,6 +193,60 @@ export function useNotifications(userId: string | undefined) {
   })
 }
 
+/**
+ * Client submissions, newest first. RLS decides what comes back: members get
+ * only their own; admins get everyone's (or one person's with `employeeId`).
+ */
+export function useClientSubmissions({ employeeId = null, enabled = true }: { employeeId?: string | null; enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.submissionList(employeeId),
+    enabled,
+    queryFn: async (): Promise<ClientSubmission[]> => {
+      let query = supabase.from("client_submissions").select("*")
+      if (employeeId) query = query.eq("employee_id", employeeId)
+      const { data, error } = await query.order("created_at", { ascending: false })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+/** Per-person totals computed by the database (public.employee_performance). */
+export function useEmployeePerformance(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.employeePerformance,
+    enabled,
+    queryFn: async (): Promise<EmployeePerformance[]> => {
+      const { data, error } = await supabase.from("employee_performance").select("*")
+      if (error) throw error
+      return data.map((row) => ({
+        ...row,
+        // numeric columns may arrive as strings
+        approval_rate: row.approval_rate === null ? null : Number(row.approval_rate),
+        rejection_rate: row.rejection_rate === null ? null : Number(row.rejection_rate),
+      }))
+    },
+  })
+}
+
+/** Chart buckets for one person, or the whole company (`null`, admins only). */
+export function useSubmissionSeries(employeeId: string | null, granularity: SeriesGranularity, points: number, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.submissionSeries(employeeId, granularity, points),
+    enabled,
+    placeholderData: (previous) => previous,
+    queryFn: async (): Promise<SeriesPoint[]> => {
+      const { data, error } = await supabase.rpc("client_submission_series", {
+        p_employee: employeeId,
+        p_granularity: granularity,
+        p_points: points,
+      })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 // -----------------------------------------------------------------------------
 // Mutations
 // -----------------------------------------------------------------------------
@@ -317,6 +382,64 @@ export function useUpdateOwnName() {
     onSuccess: (_data, { id }) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.profile(id) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.profiles })
+    },
+  })
+}
+
+/** Registers a client for verification. The database always stores it as pending. */
+export function useSubmitClient() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (values: ClientSubmissionInput) => {
+      const { data, error } = await supabase.from("client_submissions").insert(values).select().single()
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.client_submissions })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
+    },
+  })
+}
+
+/** Withdraws one of your own submissions while it is still pending (RLS enforces both). */
+export function useWithdrawSubmission() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error, count } = await supabase
+        .from("client_submissions")
+        .delete({ count: "exact" })
+        .eq("id", id)
+      if (error) throw error
+      if (count === 0)
+        throw new Error(tr("ეს განაცხადი უკვე განხილულია ან აღარ არსებობს.", "This submission has already been reviewed or no longer exists."))
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.client_submissions })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
+    },
+  })
+}
+
+/** Approve or reject a pending submission (admins only; the database allows it exactly once). */
+export function useReviewSubmission() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, approve, reason }: { id: string; approve: boolean; reason?: string }) => {
+      const { data, error } = await supabase.rpc("review_client_submission", {
+        p_submission: id,
+        p_approve: approve,
+        p_reason: reason?.trim() || null,
+      })
+      if (error) throw error
+      return data
+    },
+    onSettled: () => {
+      // Also after an error: another admin may have reviewed it first.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.client_submissions })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] })
     },
   })
 }

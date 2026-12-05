@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react"
-import { Bell, BellRing, CheckCheck, GraduationCap, Hourglass, PartyPopper, TimerOff } from "lucide-react"
+import { Bell, BellRing, CheckCheck, CheckCircle2, GraduationCap, Hourglass, PartyPopper, TimerOff, UserPlus, XCircle } from "lucide-react"
 import { useNavigate } from "react-router"
 import { toast } from "sonner"
 
@@ -26,6 +26,9 @@ const KIND_ICON: Record<NotificationKind, typeof Bell> = {
   intern_expired: TimerOff,
   intern_decision_needed: GraduationCap,
   intern_kept: PartyPopper,
+  client_submitted: UserPlus,
+  client_approved: CheckCircle2,
+  client_rejected: XCircle,
 }
 
 const TOASTED_KEY = "lumen.toastedNotifications"
@@ -71,7 +74,14 @@ function useNotificationToasts(items: AppNotification[] | undefined, open: (n: A
     )
     if (!fresh.length) return
     for (const n of fresh.slice(0, 3)) {
-      const show = n.kind === "intern_kept" ? toast.success : toast.warning
+      const show =
+        n.kind === "intern_kept" || n.kind === "client_approved"
+          ? toast.success
+          : n.kind === "client_rejected"
+            ? toast.error
+            : n.kind === "client_submitted"
+              ? toast.info
+              : toast.warning
       const text = localizeNotification(n, lang)
       show(text.title, {
         description: text.body,
