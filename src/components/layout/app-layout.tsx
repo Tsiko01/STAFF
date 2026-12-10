@@ -2,7 +2,7 @@ import { Outlet, useLocation } from "react-router"
 
 import { LanguageToggle } from "@/components/i18n/language-toggle"
 import { InternBanner } from "@/components/internship/intern-banner"
-import { PitchUpAd } from "@/components/promo/pitchup-ad"
+import { PitchUpAd, PitchUpPopup } from "@/components/promo/pitchup-ad"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { PAGE_TITLES } from "@/components/layout/nav-items"
@@ -45,6 +45,7 @@ export function AppLayout() {
         <div data-reveal-root className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
           <Outlet />
           <PitchUpAd />
+          <PitchUpPopup />
         </div>
       </SidebarInset>
     </SidebarProvider>

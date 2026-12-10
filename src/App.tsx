@@ -41,6 +41,7 @@ const AdminVerificationPage = lazy(() =>
 const AdminEmployeePage = lazy(() =>
   import("@/pages/admin/admin-employee-page").then((m) => ({ default: m.AdminEmployeePage }))
 )
+const AdminAdsPage = lazy(() => import("@/pages/admin/admin-ads-page").then((m) => ({ default: m.AdminAdsPage })))
 const AdminCompanyPage = lazy(() =>
   import("@/pages/admin/admin-company-page").then((m) => ({ default: m.AdminCompanyPage }))
 )
@@ -118,6 +119,7 @@ export function App() {
                   <Route path="verification" element={<Suspense fallback={<AdminFallback />}><AdminVerificationPage /></Suspense>} />
                   <Route path="analytics" element={<Suspense fallback={<AdminFallback />}><AdminAnalyticsPage /></Suspense>} />
                   <Route path="analytics/:employeeId" element={<Suspense fallback={<AdminFallback />}><AdminEmployeePage /></Suspense>} />
+                  <Route path="ads" element={<Suspense fallback={<AdminFallback />}><AdminAdsPage /></Suspense>} />
                 </Route>
               </Route>
 

@@ -45,6 +45,10 @@ export function useRealtimeSync(userId: string | undefined) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
     })
 
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "site_ads" }, () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.site_ads })
+    })
+
     // New reminders / decision notices show up in the bell straight away.
     channel.on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.notifications(userId) })

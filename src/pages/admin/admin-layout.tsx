@@ -1,4 +1,4 @@
-import { BadgeCheck, Building2, ChartNoAxesCombined, GraduationCap, MessagesSquare, ShieldCheck, Users, Wallet } from "lucide-react"
+import { BadgeCheck, Building2, ChartNoAxesCombined, GraduationCap, Megaphone, MessagesSquare, ShieldCheck, Users, Wallet } from "lucide-react"
 import { NavLink, Outlet } from "react-router"
 
 import { useEmployeePerformance } from "@/lib/data"
@@ -13,6 +13,7 @@ const ADMIN_TABS: { to: string; label: Text; icon: typeof Wallet }[] = [
   { to: "/admin/interns", label: ["სტაჟიორები", "Interns"], icon: GraduationCap },
   { to: "/admin/company", label: ["კომპანიის ინფორმაცია", "Company info"], icon: Building2 },
   { to: "/admin/analytics", label: ["ანალიტიკა", "Analytics"], icon: ChartNoAxesCombined },
+  { to: "/admin/ads", label: ["რეკლამები", "Ads"], icon: Megaphone },
 ]
 
 export function AdminLayout() {

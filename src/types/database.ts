@@ -222,6 +222,14 @@ export type CompanyInfoInput = InsertOf<CompanyInfo, "section" | "title">
 export type InternClientInput = Pick<InternClient, "client_name"> &
   Partial<Pick<InternClient, "contact" | "note">>
 
+/** A partner ad that admins can switch on or off (table `site_ads`). */
+export type SiteAd = {
+  id: string
+  enabled: boolean
+  updated_at: string
+  updated_by: string | null
+}
+
 export type Database = {
   public: {
     Tables: {
@@ -234,6 +242,7 @@ export type Database = {
       intern_clients: Table<InternClient, InternClientInput, never>
       notifications: Table<AppNotification, never, Pick<AppNotification, "read_at">>
       client_submissions: Table<ClientSubmission, ClientSubmissionInput, never>
+      site_ads: Table<SiteAd, never, Pick<SiteAd, "enabled">>
     }
     Views: {
       intern_overview: { Row: InternOverview; Relationships: [] }

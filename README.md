@@ -156,6 +156,10 @@ Everything staff see is loaded from Supabase and editable in **Admin Panel**:
   conditions, notes, "Most popular" highlight) and the payment options & principles list.
 - **Staff & roles**: approve new sign-ups, promote to admin, change back to staff, remove access.
 - **Company info**: the About LUMEN page (introduction, mission, values, services).
+- **Ads**: switch the PitchUp ad on or off for everyone. When it is on, a PitchUp card with a short
+  video sits at the bottom of every page, and a pop-up appears 15 seconds after someone opens the site
+  for the first time (once per browser). Needs `supabase/migrations/20261211000000_site_ads.sql`
+  (run it in the SQL Editor once); until then the ad simply stays on.
 
 Text fields support simple formatting: leave a blank line between paragraphs, and start lines with
 `- ` to make a bullet list. Changes appear for everyone immediately (Supabase Realtime).

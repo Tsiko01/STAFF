@@ -20,6 +20,7 @@ import type {
   Profile,
   SeriesGranularity,
   SeriesPoint,
+  SiteAd,
 } from "@/types/database"
 
 type Tables = Database["public"]["Tables"]
@@ -41,6 +42,7 @@ export const queryKeys = {
   company_information: ["company_information"] as const,
   intern_clients: ["intern_clients"] as const,
   intern_overview: ["intern_overview"] as const,
+  site_ads: ["site_ads"] as const,
   notifications: (userId: string | undefined) => ["notifications", userId] as const,
   /** Prefix for every submissions-related query (lists, performance, series). */
   client_submissions: ["client_submissions"] as const,
@@ -441,5 +443,46 @@ export function useReviewSubmission() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
       void queryClient.invalidateQueries({ queryKey: ["notifications"] })
     },
+  })
+}
+
+// -----------------------------------------------------------------------------
+// Ads (Admin Panel → Ads)
+// -----------------------------------------------------------------------------
+
+export function useSiteAds(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.site_ads,
+    queryFn: async (): Promise<SiteAd[]> => {
+      const { data, error } = await supabase.from("site_ads").select("*").order("id")
+      if (error) throw error
+      return data
+    },
+    enabled,
+    retry: 1,
+  })
+}
+
+/**
+ * Whether an ad should show. Ads are on unless an admin switched them off, so a
+ * missing row (or a database that hasn't run the ads migration yet) means "on".
+ * Returns undefined while loading so nothing flashes before the answer is known.
+ */
+export function useAdEnabled(id: string): boolean | undefined {
+  const ads = useSiteAds()
+  if (ads.isError) return true
+  if (!ads.data) return undefined
+  return ads.data.find((ad) => ad.id === id)?.enabled ?? true
+}
+
+export function useSetAdEnabled() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, enabled }: { id: string; enabled: boolean }) => {
+      const { data, error } = await supabase.from("site_ads").update({ enabled }).eq("id", id).select()
+      if (error) throw error
+      if (!data?.length) throw new Error(tr("რეკლამა ვერ მოიძებნა.", "Ad not found."))
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.site_ads }),
   })
 }
