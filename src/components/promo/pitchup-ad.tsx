@@ -53,7 +53,7 @@ function GoToPitchUp({ className }: { className?: string }) {
 }
 
 /** The PitchUp ad video: vertical (9:16), 36 seconds, with a voiceover. */
-function AdVideo({ className }: { className?: string }) {
+function AdVideo({ className, autoPlay = false }: { className?: string; autoPlay?: boolean }) {
   const t = useT()
   return (
     <figure className={cn("w-full", className)}>
@@ -61,8 +61,8 @@ function AdVideo({ className }: { className?: string }) {
         src="/pitchup/ad.mp4#t=0.5"
         width={576}
         height={1024}
-        autoPlay
-        muted
+        autoPlay={autoPlay}
+        muted={autoPlay}
         loop
         playsInline
         controls
@@ -74,7 +74,7 @@ function AdVideo({ className }: { className?: string }) {
         )}
       />
       <figcaption className="mt-2 text-center text-xs text-slate-500">
-        {t("გაყიდვებში დაწყება 4 ნაბიჯში · ხმისთვის დააჭირეთ 🔊", "Getting into sales in 4 steps · tap 🔊 for sound")}
+        {t("გაყიდვებში დაწყება 4 ნაბიჯში", "Getting into sales in 4 steps")}
       </figcaption>
     </figure>
   )
@@ -148,7 +148,7 @@ export function PitchUpPopup() {
     <Dialog open={open && enabled === true} onOpenChange={setOpen}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto bg-slate-50 p-0 text-base text-slate-900 sm:max-w-2xl">
         <div className="flex flex-col gap-6 p-5 sm:flex-row sm:items-center sm:p-6">
-          <AdVideo className="mx-auto max-w-[200px] shrink-0 sm:mx-0 sm:w-[240px] sm:max-w-none" />
+          <AdVideo autoPlay className="mx-auto max-w-[200px] shrink-0 sm:mx-0 sm:w-[240px] sm:max-w-none" />
           <div className="min-w-0 flex-1 sm:pr-4">
             <PitchUpLogo className="size-14 sm:size-16" />
             <DialogTitle className="mt-4 text-3xl font-bold tracking-tight">
