@@ -167,8 +167,19 @@ function usePointerEffects() {
       tilt = null
     }
 
+    // Pointer events can fire several times per frame; handle only the latest.
+    let frame = 0
+    let pending: PointerEvent | null = null
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return
+      pending = e
+      if (!frame) frame = requestAnimationFrame(apply)
+    }
+
+    const apply = () => {
+      frame = 0
+      const e = pending
+      if (!e) return
       const target = e.target as Element | null
       if (!target?.closest) return
 
@@ -210,6 +221,7 @@ function usePointerEffects() {
     window.addEventListener("pointermove", onMove, { passive: true })
     document.documentElement.addEventListener("pointerleave", releaseMagnet)
     return () => {
+      cancelAnimationFrame(frame)
       window.removeEventListener("pointermove", onMove)
       document.documentElement.removeEventListener("pointerleave", releaseMagnet)
       releaseMagnet()
@@ -334,8 +346,8 @@ function usePageTransition() {
     for (const root of document.querySelectorAll<HTMLElement>("[data-reveal-root]")) {
       root.animate(
         [
-          { opacity: 0, transform: "translate3d(0, 14px, 0)", filter: "blur(6px)" },
-          { opacity: 1, transform: "none", filter: "blur(0)" },
+          { opacity: 0, transform: "translate3d(0, 14px, 0)" },
+          { opacity: 1, transform: "none" },
         ],
         { duration: 560, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
       )

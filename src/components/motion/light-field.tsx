@@ -18,6 +18,21 @@ export function LightField({ className, density = 70 }: { className?: string; de
     let motes: Mote[] = []
     let frame = 0
     let t = 0
+    let visible = true
+
+    // One pre-rendered glow, stamped per mote with globalAlpha. Building a
+    // gradient for every mote on every frame was the main per-frame cost.
+    const SPRITE = 32
+    const sprite = document.createElement("canvas")
+    sprite.width = sprite.height = SPRITE * dpr
+    const sctx = sprite.getContext("2d")!
+    const half = (SPRITE * dpr) / 2
+    const sg = sctx.createRadialGradient(half, half, 0, half, half, half)
+    sg.addColorStop(0, "rgba(224, 242, 254, 1)")
+    sg.addColorStop(0.35, "rgba(56, 189, 248, 0.55)")
+    sg.addColorStop(1, "rgba(56, 189, 248, 0)")
+    sctx.fillStyle = sg
+    sctx.fillRect(0, 0, SPRITE * dpr, SPRITE * dpr)
 
     const seed = () => {
       const count = Math.round((density * (w * h)) / (700 * 800))
@@ -62,26 +77,39 @@ export function LightField({ className, density = 70 }: { className?: string; de
       for (const m of motes) {
         const twinkle = 0.55 + Math.sin(t * 2 + m.phase) * 0.45
         const alpha = Math.min(1, 0.25 + twinkle * 0.45)
-        const radius = m.r
-        const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, radius * 5)
-        g.addColorStop(0, `rgba(224, 242, 254, ${alpha})`)
-        g.addColorStop(0.35, `rgba(56, 189, 248, ${alpha * 0.55})`)
-        g.addColorStop(1, "rgba(56, 189, 248, 0)")
-        ctx.fillStyle = g
-        ctx.beginPath()
-        ctx.arc(m.x, m.y, radius * 5, 0, Math.PI * 2)
-        ctx.fill()
+        const size = m.r * 10
+        ctx.globalAlpha = alpha
+        ctx.drawImage(sprite, m.x - size / 2, m.y - size / 2, size, size)
       }
+      ctx.globalAlpha = 1
       frame = requestAnimationFrame(draw)
     }
 
+    // Only animate while on screen and the tab is visible.
+    const sync = () => {
+      const run = visible && !document.hidden
+      if (run && !frame) frame = requestAnimationFrame(draw)
+      if (!run && frame) {
+        cancelAnimationFrame(frame)
+        frame = 0
+      }
+    }
+
     resize()
-    frame = requestAnimationFrame(draw)
     const ro = new ResizeObserver(resize)
     ro.observe(host)
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      sync()
+    })
+    io.observe(host)
+    document.addEventListener("visibilitychange", sync)
+    sync()
     return () => {
       cancelAnimationFrame(frame)
       ro.disconnect()
+      io.disconnect()
+      document.removeEventListener("visibilitychange", sync)
     }
   }, [density])
 
