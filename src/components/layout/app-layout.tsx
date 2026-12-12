@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { Outlet, useLocation } from "react-router"
 
 import { LanguageToggle } from "@/components/i18n/language-toggle"
@@ -8,6 +9,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell"
 import { PAGE_TITLES } from "@/components/layout/nav-items"
 import { UserAvatar } from "@/components/layout/user-avatar"
 import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { useRealtimeSync } from "@/hooks/use-realtime-sync"
 import { useT } from "@/lib/i18n"
@@ -43,7 +45,10 @@ export function AppLayout() {
         </header>
         <InternBanner />
         <div data-reveal-root className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-          <Outlet />
+          {/* Keep the sidebar and header on screen while a page's code loads. */}
+          <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
+            <Outlet />
+          </Suspense>
           <PitchUpAd />
           <PitchUpPopup />
         </div>

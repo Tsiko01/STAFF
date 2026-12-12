@@ -7,18 +7,19 @@ import { AppLayout } from "@/components/layout/app-layout"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useT } from "@/lib/i18n"
 import { MOTION_ENABLED, MOTION_TOGGLEABLE } from "@/lib/motion"
-import { AboutPage } from "@/pages/about-page"
-import { AnalyticsPage } from "@/pages/analytics-page"
 import { AuthCallbackPage } from "@/pages/auth-callback-page"
-import { ClientsPage } from "@/pages/clients-page"
 import { LoginPage } from "@/pages/login-page"
-import { MessagesPage } from "@/pages/messages-page"
 import { NotFoundPage } from "@/pages/not-found-page"
-import { PricingPage } from "@/pages/pricing-page"
-import { InternshipPage } from "@/pages/internship-page"
-import { ProfilePage } from "@/pages/profile-page"
 
 // Admin screens are only downloaded by administrators.
+// Staff pages load on demand, so the sign-in screen downloads only what it needs.
+const AboutPage = lazy(() => import("@/pages/about-page").then((m) => ({ default: m.AboutPage })))
+const AnalyticsPage = lazy(() => import("@/pages/analytics-page").then((m) => ({ default: m.AnalyticsPage })))
+const ClientsPage = lazy(() => import("@/pages/clients-page").then((m) => ({ default: m.ClientsPage })))
+const MessagesPage = lazy(() => import("@/pages/messages-page").then((m) => ({ default: m.MessagesPage })))
+const PricingPage = lazy(() => import("@/pages/pricing-page").then((m) => ({ default: m.PricingPage })))
+const InternshipPage = lazy(() => import("@/pages/internship-page").then((m) => ({ default: m.InternshipPage })))
+const ProfilePage = lazy(() => import("@/pages/profile-page").then((m) => ({ default: m.ProfilePage })))
 const AdminLayout = lazy(() => import("@/pages/admin/admin-layout").then((m) => ({ default: m.AdminLayout })))
 const AdminTemplatesPage = lazy(() =>
   import("@/pages/admin/admin-templates-page").then((m) => ({ default: m.AdminTemplatesPage }))
