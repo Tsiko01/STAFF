@@ -9,9 +9,13 @@ import type {
   ClientSubmissionInput,
   CompanyInfo,
   Database,
+  EmailDeliveryPoint,
+  EmailNotification,
+  EmployeeMonthlyPerformance,
   EmployeePerformance,
   InternClient,
   InternClientInput,
+  Internship,
   InternOverview,
   MessageCategory,
   MessageTemplate,
@@ -50,6 +54,16 @@ export const queryKeys = {
   employeePerformance: ["client_submissions", "performance"] as const,
   submissionSeries: (employeeId: string | null, granularity: SeriesGranularity, points: number) =>
     ["client_submissions", "series", employeeId, granularity, points] as const,
+  /** Prefix for every monthly-target query (public.employee_monthly_performance). */
+  monthly_performance: ["employee_monthly_performance"] as const,
+  monthlyPerformance: (employeeId: string | null) => ["employee_monthly_performance", employeeId] as const,
+  /** Prefix for every internship-history query (public.internships). */
+  internships: ["internships"] as const,
+  internshipHistory: (userId: string | null) => ["internships", userId] as const,
+  /** Prefix for every automated-email query. */
+  email_notifications: ["email_notifications"] as const,
+  emailNotifications: (userId: string | null) => ["email_notifications", userId] as const,
+  emailSeries: (months: number) => ["email_notifications", "series", months] as const,
 }
 
 // -----------------------------------------------------------------------------
@@ -249,6 +263,64 @@ export function useSubmissionSeries(employeeId: string | null, granularity: Seri
   })
 }
 
+/** Monthly target rows, newest month first: one employee's, or everyone's (`null`, admins only). */
+export function useMonthlyPerformance(employeeId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.monthlyPerformance(employeeId),
+    enabled,
+    queryFn: async (): Promise<EmployeeMonthlyPerformance[]> => {
+      let query = supabase.from("employee_monthly_performance").select("*")
+      if (employeeId) query = query.eq("employee_id", employeeId)
+      const { data, error } = await query.order("month_start", { ascending: false }).limit(1000)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+/** Internship history, newest first: one person's, or everyone's (`null`, admins only). */
+export function useInternships(userId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.internshipHistory(userId),
+    enabled,
+    queryFn: async (): Promise<Internship[]> => {
+      let query = supabase.from("internships").select("*")
+      if (userId) query = query.eq("user_id", userId)
+      const { data, error } = await query.order("started_at", { ascending: false }).limit(1000)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+/** Sent / failed / pending / skipped emails per month (admins only). */
+export function useEmailDeliverySeries(months = 6, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.emailSeries(months),
+    enabled,
+    queryFn: async (): Promise<EmailDeliveryPoint[]> => {
+      const { data, error } = await supabase.rpc("email_delivery_series", { p_months: months })
+      if (error) throw error
+      return data ?? []
+    },
+  })
+}
+
+/** Automated email log, newest first: one person's, or everyone's (`null`, admins only). */
+export function useEmailNotifications(userId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.emailNotifications(userId),
+    enabled,
+    queryFn: async (): Promise<EmailNotification[]> => {
+      let query = supabase.from("email_notifications").select("*")
+      if (userId) query = query.eq("user_id", userId)
+      const { data, error } = await query.order("created_at", { ascending: false }).limit(500)
+      if (error) throw error
+      return data
+    },
+  })
+}
+
 // -----------------------------------------------------------------------------
 // Mutations
 // -----------------------------------------------------------------------------
@@ -354,7 +426,7 @@ export function useMarkNotificationsRead(userId: string | undefined) {
   })
 }
 
-/** Keep (→ staff) or remove (→ pending) an intern whose 7 days are over. Rules are enforced by the database. */
+/** Approve (→ staff) or reject (→ pending) an intern from day 7 on. Rules are enforced by the database. */
 export function useDecideIntern() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -366,8 +438,46 @@ export function useDecideIntern() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.profiles })
       void queryClient.invalidateQueries({ queryKey: queryKeys.profile(id) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.internships })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.monthly_performance })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.email_notifications })
       void queryClient.invalidateQueries({ queryKey: ["notifications"] })
     },
+  })
+}
+
+/** Admins: delete a member's account. Their history (clients, internships, results, emails) is kept. */
+export function useDeleteMember() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("delete_member", { p_user: id })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      for (const key of [
+        queryKeys.profiles,
+        queryKeys.intern_overview,
+        queryKeys.internships,
+        queryKeys.monthly_performance,
+        queryKeys.email_notifications,
+        queryKeys.client_submissions,
+      ])
+        void queryClient.invalidateQueries({ queryKey: key })
+    },
+  })
+}
+
+/** Admins: send a failed email again (`id`), or every failed one that is still current (`null`). */
+export function useRetryEmails() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string | null): Promise<number> => {
+      const { data, error } = await supabase.rpc("retry_email_notifications", { p_id: id })
+      if (error) throw error
+      return data ?? 0
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.email_notifications }),
   })
 }
 

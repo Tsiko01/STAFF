@@ -55,9 +55,29 @@ export function useRealtimeSync(userId: string | undefined) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
     })
 
+    // Email log (admins see delivery status change from pending to sent).
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "email_notifications" }, () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.email_notifications })
+    })
+
+    // Internship history (awaiting decision, approved, rejected).
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "internships" }, () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.internships })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
+    })
+
+    // Monthly targets (recounted on every approval).
+    channel.on("postgres_changes", { event: "*", schema: "public", table: "employee_monthly_performance" }, () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.monthly_performance })
+    })
+
     channel.on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, (payload) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.profiles })
       void queryClient.invalidateQueries({ queryKey: queryKeys.intern_overview })
+      // New staff / interns show up in performance and monthly-target views.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.client_submissions })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.internships })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.monthly_performance })
       const changedId =
         (payload.new as { id?: string } | null)?.id ?? (payload.old as { id?: string } | null)?.id
       if (changedId === userId) {

@@ -108,8 +108,10 @@ export function SubmissionColumns({ data, granularity }: { data: SeriesPoint[]; 
         ))}
       </div>
 
-      {/* Same numbers as a table, for screen readers. */}
-      <table className="sr-only">
+      {/* Same numbers as a table, for screen readers. sr-only sits on a wrapper:
+          a <table> ignores the 1px width and would widen the page on phones. */}
+      <div className="sr-only">
+        <table>
         <caption>{t("კლიენტები სტატუსის მიხედვით", "Clients by status")}</caption>
         <thead>
           <tr>
@@ -129,7 +131,8 @@ export function SubmissionColumns({ data, granularity }: { data: SeriesPoint[]; 
             </tr>
           ))}
         </tbody>
-      </table>
+        </table>
+      </div>
     </div>
   )
 }

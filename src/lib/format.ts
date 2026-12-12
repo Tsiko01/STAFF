@@ -116,6 +116,24 @@ export function toList(value: string, { commas = false } = {}) {
     .filter(Boolean)
 }
 
+/**
+ * True when the database doesn't have a table, view, function or column the app
+ * asks for, i.e. a migration hasn't been applied yet. Retrying can't fix that.
+ * PGRST205 = unknown table/view, PGRST202 = unknown function, PGRST204 /
+ * 42703 = unknown column, 42P01 = unknown relation, 42883 = unknown function.
+ */
+export function isSchemaMissing(error: unknown) {
+  if (!error || typeof error !== "object") return false
+  const { code, message } = error as { code?: unknown; message?: unknown }
+  if (typeof code === "string" && ["PGRST205", "PGRST202", "PGRST204", "42703", "42P01", "42883"].includes(code)) return true
+  return (
+    typeof message === "string" &&
+    /could not find the (table|function|.* column)|relation .* does not exist|column .* does not exist|function .* does not exist/i.test(
+      message
+    )
+  )
+}
+
 export function errorMessage(error: unknown, fallback?: string) {
   fallback ??= tr("რაღაც შეცდომა მოხდა. სცადეთ თავიდან.", "Something went wrong. Please try again.")
   if (!error) return fallback
@@ -135,6 +153,39 @@ export function errorMessage(error: unknown, fallback?: string) {
       return tr(
         `სტაჟირების ${trialDays[1]} დღე ჯერ არ დასრულებულა.`,
         `The ${trialDays[1]}-day internship hasn't ended yet.`
+      )
+    }
+    const fromDay = /გადაწყვეტილების მიღება შესაძლებელია სტაჟირების ბოლო \((\d+)-ე\) დღიდან/.exec(message)
+    if (fromDay) {
+      return tr(
+        `გადაწყვეტილების მიღება შესაძლებელია სტაჟირების ბოლო (${fromDay[1]}-ე) დღიდან.`,
+        `A decision can be made from the last (day ${fromDay[1]}) of the internship.`
+      )
+    }
+    if (/გადაწყვეტილება უკვე მიღებულია/.test(message)) {
+      return tr("ამ სტაჟირებაზე გადაწყვეტილება უკვე მიღებულია.", "A decision has already been made for this internship.")
+    }
+    // Member deletion (delete_member).
+    if (/წევრის წაშლა მხოლოდ ადმინისტრატორს/.test(message)) {
+      return tr("წევრის წაშლა მხოლოდ ადმინისტრატორს შეუძლია.", "Only an administrator can delete members.")
+    }
+    if (/საკუთარი ანგარიშის წაშლა/.test(message)) {
+      return tr("საკუთარი ანგარიშის წაშლა შეუძლებელია.", "You can't delete your own account.")
+    }
+    if (/უკვე წაშლილია/.test(message)) {
+      return tr("წევრი ვერ მოიძებნა ან უკვე წაშლილია.", "Member not found or already deleted.")
+    }
+    // Email management (retry_email_notifications / email_delivery_series).
+    if (/ელფოსტის ხელახლა გაგზავნა მხოლოდ ადმინისტრატორს/.test(message)) {
+      return tr("ელფოსტის ხელახლა გაგზავნა მხოლოდ ადმინისტრატორს შეუძლია.", "Only an administrator can resend emails.")
+    }
+    if (/მხოლოდ წარუმატებელი ელფოსტისთვის/.test(message)) {
+      return tr("ხელახლა გაგზავნა შესაძლებელია მხოლოდ წარუმატებელი ელფოსტისთვის.", "Only failed emails can be resent.")
+    }
+    if (/შინაარსი უკვე მოძველებულია/.test(message)) {
+      return tr(
+        "ამ ელფოსტის შინაარსი უკვე მოძველებულია და ხელახლა აღარ გაიგზავნება.",
+        "This email is out of date and won't be sent again."
       )
     }
     if (/საჭიროა სულ მცირე 1 კლიენტი/.test(message)) {

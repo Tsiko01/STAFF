@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react"
-import { Check, GraduationCap, Hourglass, Search, ShieldCheck, UserRound, Users } from "lucide-react"
+import { Check, GraduationCap, Hourglass, Search, ShieldCheck, Trash2, UserRound, UserX, Users } from "lucide-react"
 import { toast } from "sonner"
 
 import { AdminCard, ListSkeletonRows } from "@/components/admin/admin-ui"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
-import { EmptyState, ErrorState } from "@/components/common/states"
+import { DatabaseUpdateNotice, EmptyState, ErrorState } from "@/components/common/states"
 import { UserAvatar } from "@/components/layout/user-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -24,9 +24,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useProfiles, useUpdateRole } from "@/lib/data"
+import { useDeleteMember, useProfiles, useUpdateRole } from "@/lib/data"
 import { errorMessage, formatDate } from "@/lib/format"
 import { tr, useT, type Text } from "@/lib/i18n"
+import { INTERN_DAYS } from "@/lib/internship"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/providers/auth-provider"
 import type { AppRole, Profile } from "@/types/database"
@@ -40,7 +42,7 @@ const ROLE_META: Record<AppRole, { label: Text; className: string; icon: typeof 
 
 const ROLE_OPTIONS: { value: AppRole; label: Text; hint: Text }[] = [
   { value: "staff", label: ["თანამშრომელი", "Staff"], hint: ["ხედავს თანამშრომლების ყველა გვერდს", "Sees all staff pages"] },
-  { value: "intern", label: ["სტაჟიორი", "Intern"], hint: ["7-დღიანი გამოსაცდელი ვადა, 1 კლიენტით", "7-day trial, with 1 client"] },
+  { value: "intern", label: ["სტაჟიორი", "Intern"], hint: [`${INTERN_DAYS}-დღიანი გამოსაცდელი ვადა, 1 კლიენტით`, `${INTERN_DAYS}-day trial, with 1 client`] },
   { value: "admin", label: ["ადმინი", "Admin"], hint: ["სრული წვდომა, ადმინ-პანელის ჩათვლით", "Full access, including the admin panel"] },
   { value: "pending", label: ["წვდომის გარეშე", "No access"], hint: ["ელოდება დადასტურებას / წვდომა მოხსნილია", "Awaiting approval / access removed"] },
 ]
@@ -90,8 +92,8 @@ function describeChange({ profile, role }: PendingChange) {
     return {
       title: tr(`${name} — დავნიშნოთ სტაჟიორად?`, `Make ${name} an intern?`),
       description: tr(
-        "ავტომატურად დაიწყება 7-დღიანი ათვლა. ამ ვადაში სულ მცირე 1 კლიენტი უნდა მოიყვანოს; ვადის ბოლოს გადაწყვეტილებას „სტაჟიორები“ ჩანართში მიიღებთ.",
-        "A 7-day countdown starts automatically. They must bring in at least 1 client in that time; when it ends, you'll decide in the \"Interns\" tab."
+        `ავტომატურად დაიწყება ${INTERN_DAYS}-დღიანი ათვლა. ამ ვადაში სულ მცირე 1 კლიენტი უნდა მოიყვანოს; ვადის ბოლოს გადაწყვეტილებას „სტაჟიორები“ ჩანართში მიიღებთ.`,
+        `A ${INTERN_DAYS}-day countdown starts automatically. They must bring in at least 1 client in that time; when it ends, you'll decide in the "Interns" tab.`
       ),
       confirm: tr("სტაჟიორად დანიშვნა", "Make intern"),
     }
@@ -118,26 +120,45 @@ export function AdminStaffPage() {
   const { profile: me } = useAuth()
   const profiles = useProfiles()
   const updateRole = useUpdateRole()
+  const deleteMember = useDeleteMember()
+  const [toDelete, setToDelete] = useState<Profile | null>(null)
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<FilterValue>("all")
   const [pendingChange, setPendingChange] = useState<PendingChange | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const t = useT()
 
+  // Deleted members keep a record (for history) but are not part of the team.
+  const active = useMemo(() => (profiles.data ?? []).filter((p) => !p.deleted_at), [profiles.data])
+  const deleted = useMemo(
+    () =>
+      (profiles.data ?? [])
+        .filter((p) => p.deleted_at)
+        .sort((a, b) => (b.deleted_at ?? "").localeCompare(a.deleted_at ?? "")),
+    [profiles.data]
+  )
+  // Member deletion needs migration 20261207000000 (profiles.deleted_at +
+  // delete_member). `select *` returns that column only once it exists.
+  const deletionAvailable = (profiles.data ?? []).some((p) => "deleted_at" in p)
+  const nameOf = (id: string | null | undefined) => {
+    const p = (profiles.data ?? []).find((x) => x.id === id)
+    return p ? p.full_name || p.email : "—"
+  }
+
   const counts = useMemo(() => {
     const c: Record<AppRole, number> = { admin: 0, staff: 0, intern: 0, pending: 0 }
-    for (const p of profiles.data ?? []) c[p.role] += 1
+    for (const p of active) c[p.role] += 1
     return c
-  }, [profiles.data])
+  }, [active])
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (profiles.data ?? []).filter(
+    return active.filter(
       (p) =>
         (filter === "all" || p.role === filter) &&
         (!q || `${p.full_name ?? ""} ${p.email}`.toLowerCase().includes(q))
     )
-  }, [profiles.data, query, filter])
+  }, [active, query, filter])
 
   const applyRole = async (profile: Profile, role: AppRole) => {
     setBusyId(profile.id)
@@ -172,10 +193,27 @@ export function AdminStaffPage() {
     setPendingChange({ profile, role })
   }
 
+  const confirmDelete = async () => {
+    if (!toDelete) return
+    const name = toDelete.full_name || toDelete.email
+    try {
+      await deleteMember.mutateAsync(toDelete.id)
+      toast.success(t(`${name} წაიშალა`, `${name} deleted`), {
+        description: t("წვდომა მოიხსნა; კლიენტები და ისტორია შენახულია.", "Access removed; clients and history are kept."),
+      })
+    } catch (err) {
+      toast.error(t("წევრის წაშლა ვერ მოხერხდა", "Couldn't delete the member"), { description: errorMessage(err) })
+      throw err
+    }
+  }
+
   const change = pendingChange ? describeChange(pendingChange) : null
 
   return (
     <div className="space-y-6">
+      {profiles.data && !deletionAvailable ? (
+        <DatabaseUpdateNotice compact feature={t("წევრების წაშლა", "Deleting members")} />
+      ) : null}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {(
           [
@@ -238,7 +276,7 @@ export function AdminStaffPage() {
           <ListSkeletonRows rows={5} />
         ) : profiles.error ? (
           <ErrorState className="m-5 border-0" error={profiles.error} onRetry={() => void profiles.refetch()} />
-        ) : !profiles.data.length ? (
+        ) : !active.length ? (
           <EmptyState className="m-5" icon={Users} title={t("გუნდის წევრები ჯერ არ არის", "No team members yet")} />
         ) : !visible.length ? (
           <p className="px-6 py-10 text-center text-sm text-muted-foreground">
@@ -316,6 +354,29 @@ export function AdminStaffPage() {
                             ))}
                           </SelectContent>
                         </Select>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span tabIndex={isMe || !deletionAvailable ? 0 : undefined}>
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                disabled={isMe || busy || !deletionAvailable}
+                                onClick={() => setToDelete(p)}
+                                aria-label={`${t("წევრის წაშლა", "Delete member")}: ${p.full_name || p.email}`}
+                                className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <Trash2 />
+                              </Button>
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {isMe
+                              ? t("საკუთარი ანგარიშის წაშლა შეუძლებელია", "You can't delete your own account")
+                              : !deletionAvailable
+                                ? t("წაშლისთვის საჭიროა მონაცემთა ბაზის განახლება", "Deleting needs a database update")
+                                : t("წევრის წაშლა", "Delete member")}
+                          </TooltipContent>
+                        </Tooltip>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -325,6 +386,32 @@ export function AdminStaffPage() {
           </Table>
         )}
       </AdminCard>
+
+      {deleted.length ? (
+        <AdminCard
+          title={t("წაშლილი წევრები", "Deleted members")}
+          description={t(
+            "მათ აღარ აქვთ წვდომა. მათი კლიენტები, სტაჟირება და შედეგები ისტორიაში რჩება. თუ ისევ შევლენ Google-ით, ახალ მომხმარებლად დაელოდებიან დადასტურებას.",
+            "They no longer have access. Their clients, internship and results stay in the history. If they sign in with Google again, they wait for approval as a new user."
+          )}
+        >
+          <ul className="divide-y">
+            {deleted.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm sm:px-6">
+                <UserX className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="font-medium">{p.full_name || t("უსახელო წევრი", "Unnamed member")}</span>
+                  <span className="text-muted-foreground"> · {p.email}</span>
+                </span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {t("წაიშალა", "Deleted")} {formatDate(p.deleted_at!, { withTime: true })}
+                  {p.deleted_by ? ` · ${nameOf(p.deleted_by)}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </AdminCard>
+      ) : null}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         {t(
@@ -341,6 +428,21 @@ export function AdminStaffPage() {
         confirmLabel={change?.confirm ?? t("დადასტურება", "Confirm")}
         destructive={pendingChange?.role === "pending" || pendingChange?.profile.role === "admin"}
         onConfirm={() => pendingChange && applyRole(pendingChange.profile, pendingChange.role)}
+      />
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        onOpenChange={(open) => !open && setToDelete(null)}
+        title={t(
+          `წავშალოთ ${toDelete?.full_name || toDelete?.email || ""}?`,
+          `Delete ${toDelete?.full_name || toDelete?.email || ""}?`
+        )}
+        description={t(
+          "ანგარიში და Google-ით შესვლა წაიშლება და წვდომა მაშინვე მოიხსნება. მიმდინარე სტაჟირება შეწყდება, შეხსენებები აღარ გაიგზავნება. კლიენტები, შედეგები და ისტორია შენახული დარჩება. ამ მოქმედების გაუქმება შეუძლებელია.",
+          "The account and its Google sign-in are deleted and access is removed immediately. A running internship ends and no more reminders are sent. Clients, results and history are kept. This can't be undone."
+        )}
+        confirmLabel={t("წაშლა", "Delete")}
+        destructive
+        onConfirm={confirmDelete}
       />
     </div>
   )

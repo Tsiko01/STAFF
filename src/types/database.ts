@@ -12,8 +12,11 @@ export type Profile = {
   full_name: string | null
   avatar_url: string | null
   role: AppRole
-  /** Set by the database when the intern role is assigned; starts the 7-day trial. */
+  /** Set by the database when the intern role is assigned; starts the internship trial. */
   intern_started_at: Timestamp | null
+  /** Set when an admin deleted the member: the sign-in is gone, the record and its history stay. */
+  deleted_at?: Timestamp | null
+  deleted_by?: string | null
   created_at: Timestamp
   updated_at: Timestamp
 }
@@ -116,6 +119,98 @@ export type EmployeePerformance = {
   rejection_rate: number | null
   last_submitted_at: Timestamp | null
   last_approved_at: Timestamp | null
+}
+
+export type EmailType =
+  | "intern_daily"
+  | "intern_approved"
+  | "intern_rejected"
+  | "intern_awaiting_decision"
+  | "employee_monthly_reminder"
+  | "employee_target_met"
+export type EmailStatus = "pending" | "processing" | "sent" | "failed" | "skipped"
+
+/** Automated email: outbox + delivery log (public.email_notifications, written only by the server). */
+export type EmailNotification = {
+  id: string
+  /** Recipient. */
+  user_id: string
+  recipient_email: string
+  email_type: EmailType
+  idempotency_key: string
+  /** internships.id or employee_monthly_performance.id the email is about. */
+  related_id: string | null
+  subject: string
+  body: string
+  details: { heading?: string; facts?: [string, string][] } & Record<string, unknown>
+  status: EmailStatus
+  /** Delivery attempts made so far. */
+  retry_count: number
+  max_attempts: number
+  /** Next automatic retry of a failed email; null = none planned. */
+  next_attempt_at: Timestamp | null
+  scheduled_at: Timestamp
+  /** Not sent after this (out of date). */
+  expires_at: Timestamp
+  sent_at: Timestamp | null
+  error_message: string | null
+  provider_message_id: string | null
+  created_at: Timestamp
+  updated_at: Timestamp
+}
+
+export type InternshipRecordStatus = "active" | "awaiting_decision" | "approved" | "rejected" | "cancelled"
+
+/** One internship (public.internships): the history of every trial, kept forever. */
+export type Internship = {
+  id: string
+  user_id: string
+  started_at: Timestamp
+  duration_days: number
+  ends_at: Timestamp
+  status: InternshipRecordStatus
+  decision: "approved" | "rejected" | null
+  decided_by: string | null
+  decided_at: Timestamp | null
+  decision_note: string | null
+  awaiting_since: Timestamp | null
+  reminders_sent: number
+  last_reminder_at: Timestamp | null
+  next_reminder_at: Timestamp | null
+  created_at: Timestamp
+  updated_at: Timestamp
+}
+
+export type MonthlyTargetStatus = "in_progress" | "achieved" | "missed"
+
+/** One employee, one calendar month (public.employee_monthly_performance). */
+export type EmployeeMonthlyPerformance = {
+  id: string
+  employee_id: string
+  year: number
+  month: number
+  /** YYYY-MM-01 */
+  month_start: string
+  target: number
+  qualified_clients: number
+  remaining_clients: number
+  status: MonthlyTargetStatus
+  target_met_at: Timestamp | null
+  tracking_started_at: Timestamp
+  reminders_sent: number
+  last_reminder_at: Timestamp | null
+  next_reminder_at: Timestamp | null
+  created_at: Timestamp
+  updated_at: Timestamp
+}
+
+/** One month of public.email_delivery_series() (admins only). */
+export type EmailDeliveryPoint = {
+  month_start: string
+  sent: number
+  failed: number
+  pending: number
+  skipped: number
 }
 
 export type SeriesGranularity = "day" | "week" | "month"
@@ -243,6 +338,9 @@ export type Database = {
       notifications: Table<AppNotification, never, Pick<AppNotification, "read_at">>
       client_submissions: Table<ClientSubmission, ClientSubmissionInput, never>
       site_ads: Table<SiteAd, never, Pick<SiteAd, "enabled">>
+      email_notifications: Table<EmailNotification, never, never>
+      internships: Table<Internship, never, never>
+      employee_monthly_performance: Table<EmployeeMonthlyPerformance, never, never>
     }
     Views: {
       intern_overview: { Row: InternOverview; Relationships: [] }
@@ -258,6 +356,10 @@ export type Database = {
       decide_intern: { Args: { p_intern: string; p_keep: boolean }; Returns: AppRole }
       lumen_today: { Args: never; Returns: string }
       can_submit_clients: { Args: never; Returns: boolean }
+      employee_monthly_target: { Args: never; Returns: number }
+      delete_member: { Args: { p_user: string }; Returns: undefined }
+      retry_email_notifications: { Args: { p_id?: string | null }; Returns: number }
+      email_delivery_series: { Args: { p_months: number }; Returns: EmailDeliveryPoint[] }
       review_client_submission: {
         Args: { p_submission: string; p_approve: boolean; p_reason?: string | null }
         Returns: ClientSubmission

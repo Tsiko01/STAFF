@@ -1,6 +1,10 @@
 import { ArrowLeft, Inbox, Medal, UserX } from "lucide-react"
 import { Link, useParams } from "react-router"
 
+import { AdminCard } from "@/components/admin/admin-ui"
+import { EmailHistory } from "@/components/admin/email-history"
+import { MonthStatusBadge, TargetProgressBar } from "@/components/analytics/monthly-targets"
+import { currentMonthStart, daysLeftInMonth, monthLabel } from "@/lib/automation"
 import { PerformanceOverview } from "@/components/analytics/performance-overview"
 import { SubmissionChartCard } from "@/components/analytics/submission-chart"
 import { SubmissionList } from "@/components/clients/submission-list"
@@ -10,10 +14,10 @@ import { UserAvatar } from "@/components/layout/user-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useClientSubmissions, useEmployeePerformance } from "@/lib/data"
+import { useClientSubmissions, useEmailNotifications, useEmployeePerformance, useMonthlyPerformance } from "@/lib/data"
 import { formatDate } from "@/lib/format"
 import { useT, type Text } from "@/lib/i18n"
-import type { AppRole } from "@/types/database"
+import type { AppRole, EmailNotification, EmployeeMonthlyPerformance } from "@/types/database"
 
 const ROLE_LABEL: Record<AppRole, Text> = {
   admin: ["ადმინი", "Admin"],
@@ -22,12 +26,128 @@ const ROLE_LABEL: Record<AppRole, Text> = {
   pending: ["წვდომის გარეშე", "No access"],
 }
 
+/** This month's target, previous months and the automated-email log. */
+function MonthlyPerformance({
+  months,
+  pending,
+  emails,
+}: {
+  /** Newest month first. */
+  months: EmployeeMonthlyPerformance[]
+  /** Submissions referred this month and still waiting for review. */
+  pending: number
+  emails: EmailNotification[]
+}) {
+  const t = useT()
+  const now = months.find((m) => m.month_start === currentMonthStart())
+  const previous = months.filter((m) => m.id !== now?.id)
+  const daysLeft = now ? daysLeftInMonth(now.month_start) : 0
+
+  return (
+    <AdminCard
+      title={t("თვის გეგმა და ისტორია", "Monthly target & history")}
+      description={t(
+        "მხოლოდ დადასტურებული (დუბლიკატის გარეშე) კლიენტები ითვლება, მოყვანის თარიღის თვის მიხედვით (თბილისის დრო).",
+        "Only approved, non-duplicate clients count, by the month they were referred (Tbilisi time)."
+      )}
+    >
+      {now ? (
+        <div className="space-y-3 border-b px-5 py-5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              {monthLabel(now.month_start)}
+              <MonthStatusBadge status={now.status} />
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {now.status === "achieved"
+                ? t(
+                    `შესრულდა ${formatDate(now.target_met_at!, { withTime: true })} — შეხსენებები შეჩერებულია შემდეგ თვემდე`,
+                    `Reached on ${formatDate(now.target_met_at!, { withTime: true })} — reminders paused until next month`
+                  )
+                : t(
+                    `აკლია ${now.remaining_clients} · დარჩა ${daysLeft} დღე`,
+                    `${now.remaining_clients} more needed · ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`
+                  )}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <TargetProgressBar approved={now.qualified_clients} target={now.target} />
+            <span className="shrink-0 text-lg font-semibold tabular-nums">
+              {now.qualified_clients}/{now.target}
+            </span>
+          </div>
+          <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+            <div>
+              <dt className="text-muted-foreground">{t("დარჩენილი კლიენტები", "Remaining clients")}</dt>
+              <dd className="font-semibold tabular-nums">{now.remaining_clients}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("მოლოდინში", "Awaiting review")}</dt>
+              <dd className="font-semibold tabular-nums">{pending}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("შეხსენებები (შექმნილი)", "Reminders (created)")}</dt>
+              <dd className="font-semibold tabular-nums">{now.reminders_sent}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t("შემდეგი შეხსენება", "Next reminder")}</dt>
+              <dd className="font-semibold tabular-nums">
+                {now.status === "in_progress" && now.next_reminder_at
+                  ? formatDate(now.next_reminder_at, { withTime: true })
+                  : "—"}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      ) : null}
+
+      {previous.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="py-2 pr-2 pl-5 font-medium sm:pl-6">{t("თვე", "Month")}</th>
+                <th className="px-2 py-2 text-right font-medium">{t("დადასტურებული", "Qualified")}</th>
+                <th className="py-2 pr-5 pl-2 text-right font-medium sm:pr-6">{t("სტატუსი", "Status")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {previous.map((h) => (
+                <tr key={h.id}>
+                  <td className="py-2.5 pr-2 pl-5 sm:pl-6">{monthLabel(h.month_start)}</td>
+                  <td className="px-2 py-2.5 text-right font-semibold tabular-nums">
+                    {h.qualified_clients}/{h.target}
+                  </td>
+                  <td className="py-2.5 pr-5 pl-2 text-right sm:pr-6">
+                    <MonthStatusBadge status={h.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="px-5 py-4 text-sm text-muted-foreground sm:px-6">
+          {t("წინა თვეების მონაცემები ჯერ არ არის.", "No previous months yet.")}
+        </p>
+      )}
+
+      <div className="border-t px-5 py-4 sm:px-6">
+        <EmailHistory emails={emails} />
+      </div>
+    </AdminCard>
+  )
+}
+
 /** One employee's or intern's full performance profile (admins only — route + RLS). */
 export function AdminEmployeePage() {
   const { employeeId = "" } = useParams()
   const t = useT()
   const performance = useEmployeePerformance()
   const submissions = useClientSubmissions({ employeeId })
+  // Secondary data: the page still renders if these can't load.
+  const months = useMonthlyPerformance(employeeId)
+  const emails = useEmailNotifications(employeeId)
 
   const back = (
     <Button asChild variant="ghost" size="sm" className="-ml-2">
@@ -120,6 +240,18 @@ export function AdminEmployeePage() {
       </header>
 
       <PerformanceOverview perf={perf} />
+
+      {perf.role === "staff" || months.data?.length || emails.data?.length ? (
+        <MonthlyPerformance
+          months={months.data ?? []}
+          pending={
+            (submissions.data ?? []).filter(
+              (s) => s.status === "pending" && s.referral_date.startsWith(currentMonthStart().slice(0, 7))
+            ).length
+          }
+          emails={emails.data ?? []}
+        />
+      ) : null}
 
       <SubmissionChartCard employeeId={employeeId} />
 

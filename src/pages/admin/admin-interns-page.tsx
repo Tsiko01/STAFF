@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react"
-import { BellRing, CheckCircle2, GraduationCap, Hourglass, Trash2, UserCheck, UserX, XCircle } from "lucide-react"
+import { AlertTriangle, BellRing, CheckCircle2, GraduationCap, History, Hourglass, Trash2, UserCheck, UserX, XCircle } from "lucide-react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 
 import { AdminCard, ListSkeletonRows } from "@/components/admin/admin-ui"
+import { EmailHistory } from "@/components/admin/email-history"
 import { SubmissionStatusBadge } from "@/components/clients/submission-status"
 import { ConfirmDialog } from "@/components/common/confirm-dialog"
-import { EmptyState, ErrorState } from "@/components/common/states"
+import { DatabaseUpdateNotice, EmptyState, ErrorState } from "@/components/common/states"
 import { UserAvatar } from "@/components/layout/user-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -15,11 +16,13 @@ import {
   useClientSubmissions,
   useDecideIntern,
   useDeleteInternClient,
+  useEmailNotifications,
   useInternClients,
   useInternOverview,
+  useInternships,
   useProfiles,
 } from "@/lib/data"
-import { errorMessage, formatDate } from "@/lib/format"
+import { errorMessage, formatDate, isSchemaMissing } from "@/lib/format"
 import { useT } from "@/lib/i18n"
 import {
   CLIENTS_REQUIRED,
@@ -30,30 +33,124 @@ import {
   type InternshipStatus,
 } from "@/lib/internship"
 import { cn } from "@/lib/utils"
-import type { InternClient, Profile } from "@/types/database"
+import type { InternClient, Internship, InternshipRecordStatus, Profile } from "@/types/database"
 
 type Decision = { profile: Profile; keep: boolean }
+
+const HISTORY_STATUS: Record<InternshipRecordStatus, { label: [string, string]; className: string }> = {
+  active: { label: ["მიმდინარე", "In progress"], className: "border-lumen/50 bg-lumen-soft text-lumen-strong" },
+  awaiting_decision: { label: ["ელოდება გადაწყვეტილებას", "Awaiting decision"], className: "border-amber-600/30 bg-amber-50 text-amber-800" },
+  approved: { label: ["დადასტურდა", "Approved"], className: "border-emerald-600/30 bg-emerald-50 text-emerald-800" },
+  rejected: { label: ["უარყოფილია", "Rejected"], className: "border-destructive/30 bg-destructive/5 text-destructive" },
+  cancelled: { label: ["შეწყდა (როლი შეიცვალა)", "Ended (role changed)"], className: "border-dashed text-muted-foreground" },
+}
+
+/** Day x of 7 as a bar; full once the internship is over. */
+function DayProgress({ status }: { status: InternshipStatus }) {
+  const t = useT()
+  const day = status.expired ? INTERN_DAYS : status.day
+  return (
+    <div className="min-w-40">
+      <p className="text-xs text-muted-foreground">
+        {t("პროგრესი", "Progress")} · {t("დღე", "Day")} {day}/{INTERN_DAYS}
+      </p>
+      <div className="mt-1.5 flex gap-1" aria-hidden="true">
+        {Array.from({ length: INTERN_DAYS }).map((_, i) => (
+          <span
+            key={i}
+            className={cn("h-1.5 flex-1 rounded-full", i < day ? (status.expired ? "bg-amber-500" : "bg-lumen-strong") : "bg-secondary")}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
 
 function StatusBadge({ status }: { status: InternshipStatus }) {
   const t = useT()
   if (!status.expired) {
-    return (
+    return status.qualified ? (
+      <Badge variant="outline" className="gap-1 border-emerald-600/30 bg-emerald-50 text-emerald-800">
+        <CheckCircle2 />
+        {t("დღე", "Day")} {status.day}/{INTERN_DAYS} · {t("პირობა შესრულდა", "Requirement met")}
+      </Badge>
+    ) : (
       <Badge variant="outline" className="gap-1 border-lumen/50 bg-lumen-soft text-lumen-strong">
         <Hourglass />
         {t("მიმდინარე · დღე", "In progress · Day")} {status.day}/{INTERN_DAYS}
       </Badge>
     )
   }
-  return status.qualified ? (
-    <Badge variant="outline" className="gap-1 border-emerald-600/30 bg-emerald-50 text-emerald-800">
-      <CheckCircle2 />
-      {t("ვადა ამოიწურა · პირობა შესრულდა", "Ended · Requirement met")}
+  return (
+    <Badge variant="outline" className="h-auto w-auto max-w-full gap-1 border-amber-600/40 bg-amber-50 py-0.5 whitespace-normal text-amber-900">
+      <AlertTriangle />
+      {t("ელოდება გადაწყვეტილებას (ვადაგადაცილებული)", "Awaiting decision (overdue)")}
+      {status.qualified ? (
+        <CheckCircle2 className="text-emerald-700" aria-label={t("პირობა შესრულდა", "Requirement met")} />
+      ) : (
+        <XCircle className="text-destructive" aria-label={t("კლიენტი არ ჰყავს", "No client")} />
+      )}
     </Badge>
-  ) : (
-    <Badge variant="outline" className="gap-1 border-destructive/30 bg-destructive/5 text-destructive">
-      <XCircle />
-      {t("ვადა ამოიწურა · კლიენტი არ მოუყვანია", "Ended · No client brought in")}
-    </Badge>
+  )
+}
+
+/** Every finished internship (approved / rejected / ended), newest first. */
+function InternshipHistory({ rows, people }: { rows: Internship[]; people: Map<string, Profile> }) {
+  const t = useT()
+  const name = (id: string | null) => {
+    const p = id ? people.get(id) : undefined
+    if (!p) return "—"
+    return `${p.full_name || p.email}${p.deleted_at ? ` (${t("წაშლილი", "deleted")})` : ""}`
+  }
+  return (
+    <AdminCard
+      title={t("სტაჟირებების ისტორია", "Internship history")}
+      description={t(
+        "დასრულებული სტაჟირებები და მიღებული გადაწყვეტილებები. ისტორია არასდროს იშლება.",
+        "Finished internships and the decisions made. History is never deleted."
+      )}
+    >
+      {!rows.length ? (
+        <EmptyState className="m-5" icon={History} title={t("ისტორია ჯერ ცარიელია", "No history yet")} />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="py-2 pr-2 pl-5 font-medium sm:pl-6">{t("სტაჟიორი", "Intern")}</th>
+                <th className="px-2 py-2 font-medium">{t("პერიოდი", "Period")}</th>
+                <th className="px-2 py-2 font-medium">{t("შედეგი", "Outcome")}</th>
+                <th className="py-2 pr-5 pl-2 font-medium sm:pr-6">{t("გადაწყვიტა", "Decided by")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td className="max-w-48 truncate py-2.5 pr-2 pl-5 font-medium sm:pl-6">{name(r.user_id)}</td>
+                  <td className="px-2 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums">
+                    {formatDate(r.started_at)} – {formatDate(r.ends_at)}
+                  </td>
+                  <td className="px-2 py-2.5">
+                    <Badge variant="outline" className={HISTORY_STATUS[r.status].className}>
+                      {t(...HISTORY_STATUS[r.status].label)}
+                    </Badge>
+                  </td>
+                  <td className="py-2.5 pr-5 pl-2 text-muted-foreground sm:pr-6">
+                    {r.decided_at ? (
+                      <span className="whitespace-nowrap">
+                        {name(r.decided_by)} · {formatDate(r.decided_at, { withTime: true })}
+                      </span>
+                    ) : (
+                      (r.decision_note ?? "—")
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </AdminCard>
   )
 }
 
@@ -62,6 +159,9 @@ export function AdminInternsPage() {
   const clients = useInternClients()
   const overview = useInternOverview()
   const submissions = useClientSubmissions()
+  // Secondary data: the list still loads if the email log can't.
+  const emails = useEmailNotifications(null)
+  const internships = useInternships(null)
   const decide = useDecideIntern()
   const deleteClient = useDeleteInternClient()
   const now = useNow()
@@ -82,8 +182,27 @@ export function AdminInternsPage() {
   }, [profiles.data, clients.data, submissions.data, now])
 
   const awaiting = interns.filter((i) => i.status?.expired).length
+  const peopleById = useMemo(() => new Map((profiles.data ?? []).map((p) => [p.id, p])), [profiles.data])
+  const openInternship = useMemo(
+    () =>
+      new Map(
+        (internships.data ?? [])
+          .filter((i) => i.status === "active" || i.status === "awaiting_decision")
+          .map((i) => [i.user_id, i])
+      ),
+    [internships.data]
+  )
+  const finished = (internships.data ?? []).filter((i) => i.status !== "active" && i.status !== "awaiting_decision")
   const active = interns.length - awaiting
   const qualified = interns.filter((i) => i.status?.qualified).length
+  const emailsByIntern = useMemo(() => {
+    const map = new Map<string, NonNullable<typeof emails.data>>()
+    for (const e of emails.data ?? []) {
+      if (!e.email_type.startsWith("intern_") || e.email_type === "intern_awaiting_decision") continue
+      map.set(e.user_id, [...(map.get(e.user_id) ?? []), e])
+    }
+    return map
+  }, [emails.data])
   const serverStatus = useMemo(
     () => new Map((overview.data ?? []).map((o) => [o.intern_id, o])),
     [overview.data]
@@ -96,8 +215,14 @@ export function AdminInternsPage() {
       await decide.mutateAsync({ id: decision.profile.id, keep: decision.keep })
       toast.success(
         decision.keep
-          ? t(`${name} დარჩა გუნდში თანამშრომლად`, `${name} is staying on the team as staff`)
-          : t(`${name}: წვდომა მოხსნილია`, `${name}: access removed`)
+          ? t(`${name} დადასტურდა და ახლა თანამშრომელია`, `${name} is approved and now staff`)
+          : t(`${name}: სტაჟირება უარყოფილია`, `${name}: internship rejected`),
+        {
+          description: t(
+            "გადაწყვეტილების ელფოსტა ჩადგა რიგში — მიწოდების სტატუსი ჩანს „ელფოსტა“ ჩანართში.",
+            "The decision email is queued — delivery status is on the Emails tab."
+          ),
+        }
       )
     } catch (err) {
       toast.error(t("გადაწყვეტილების შენახვა ვერ მოხერხდა", "Couldn't save the decision"), { description: errorMessage(err) })
@@ -116,12 +241,22 @@ export function AdminInternsPage() {
     }
   }
 
-  const isPending = profiles.isPending || clients.isPending || submissions.isPending
-  const error = profiles.error ?? clients.error ?? submissions.error
+  // Client submissions, internship history and emails come from newer migrations.
+  // If the database doesn't have them yet, the interns themselves still show.
+  const submissionsMissing = isSchemaMissing(submissions.error)
+  const internshipsMissing = isSchemaMissing(internships.error)
+  const databaseBehind = submissionsMissing || internshipsMissing || isSchemaMissing(emails.error)
+  const isPending = profiles.isPending || clients.isPending || (submissions.isPending && !submissions.error)
+  const error = profiles.error ?? clients.error ?? (submissionsMissing ? null : submissions.error)
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {databaseBehind ? <DatabaseUpdateNotice compact /> : null}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl border bg-card p-4">
+          <p className="text-xs font-medium text-muted-foreground">{t("სტაჟიორები სულ", "Total interns")}</p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{isPending ? "–" : interns.length}</p>
+        </div>
         <div className="rounded-2xl border bg-card p-4">
           <p className="text-xs font-medium text-muted-foreground">{t("მიმდინარე სტაჟირებები", "Active internships")}</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{isPending ? "–" : active}</p>
@@ -130,7 +265,7 @@ export function AdminInternsPage() {
           <p className="text-xs font-medium text-muted-foreground">{t("პირობა შესრულებულია", "Requirement met")}</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{isPending ? "–" : qualified}</p>
         </div>
-        <div className={cn("col-span-2 rounded-2xl border bg-card p-4 sm:col-span-1", awaiting > 0 && "border-lumen/60 bg-lumen-soft/60")}>
+        <div className={cn("rounded-2xl border bg-card p-4", awaiting > 0 && "border-lumen/60 bg-lumen-soft/60")}>
           <p className="text-xs font-medium text-muted-foreground">{t("ელოდება გადაწყვეტილებას", "Awaiting decision")}</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{isPending ? "–" : awaiting}</p>
         </div>
@@ -139,8 +274,8 @@ export function AdminInternsPage() {
       <AdminCard
         title={t("სტაჟიორები", "Interns")}
         description={t(
-          `სტაჟიორის როლის მინიჭებისას ავტომატურად იწყება ${INTERN_DAYS}-დღიანი ათვლა. ამ დროში სულ მცირე ${CLIENTS_REQUIRED} კლიენტი უნდა მოიყვანოს. ${INTERN_DAYS} დღის განმავლობაში სტაჟიორი ყოველდღე ავტომატურად იღებს შეხსენებას, რამდენი დრო დარჩა; ვადის ამოწურვისას თქვენ მიიღებთ შეტყობინებას.`,
-          `Giving someone the intern role automatically starts a ${INTERN_DAYS}-day countdown. In that time they must bring in at least ${CLIENTS_REQUIRED} client. Every day of the ${INTERN_DAYS} days, the intern gets an automatic reminder of how much time is left; when the time is up, you'll get a notification.`
+          `სტაჟიორის როლის მინიჭებისას იწყება ზუსტად ${INTERN_DAYS}-დღიანი სტაჟირება. ამ დროში სულ მცირე ${CLIENTS_REQUIRED} კლიენტი უნდა მოიყვანოს. ყოველ 24 საათში სტაჟიორი იღებს შეხსენებას პლატფორმაზე და ელფოსტით. გადაწყვეტილების მიღება შეგიძლიათ ${INTERN_DAYS}-ე დღიდან; სისტემა ავტომატურად არავის აყვანს და არავის უარყოფს — ვადის გასვლისას მიიღებთ შეტყობინებას.`,
+          `Giving someone the intern role starts an internship of exactly ${INTERN_DAYS} days. In that time they must bring in at least ${CLIENTS_REQUIRED} client. Every 24 hours the intern is reminded in the app and by email. You can decide from day ${INTERN_DAYS}; nothing is approved or rejected automatically — you'll be notified when the time is up.`
         )}
       >
         {isPending ? (
@@ -186,6 +321,10 @@ export function AdminInternsPage() {
                       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
                         <StatusBadge status={status} />
                         <div>
+                          <p className="text-xs text-muted-foreground">{t("დაწყება", "Started")}</p>
+                          <p className="font-semibold tabular-nums">{formatDate(status.startedAt, { withTime: true })}</p>
+                        </div>
+                        <div>
                           <p className="text-xs text-muted-foreground">
                             {status.expired ? t("დასრულდა", "Ended") : t("დარჩენილი დრო", "Time remaining")}
                           </p>
@@ -193,6 +332,13 @@ export function AdminInternsPage() {
                             {status.expired ? formatDate(status.endsAt, { withTime: true }) : formatCountdown(status.remainingMs)}
                           </p>
                         </div>
+                        {!status.expired ? (
+                          <div>
+                            <p className="text-xs text-muted-foreground">{t("დასრულება", "Ends")}</p>
+                            <p className="font-semibold tabular-nums">{formatDate(status.endsAt, { withTime: true })}</p>
+                          </div>
+                        ) : null}
+                        <DayProgress status={status} />
                         <div>
                           <p className="text-xs text-muted-foreground">{t("შეხსენებები", "Reminders")}</p>
                           <p className="flex items-center gap-1.5 font-semibold tabular-nums">
@@ -201,6 +347,12 @@ export function AdminInternsPage() {
                             {server?.last_reminder_at ? (
                               <span className="text-xs font-normal text-muted-foreground">
                                 · {t("ბოლო", "last")} {formatDate(server.last_reminder_at, { withTime: true })}
+                              </span>
+                            ) : null}
+                            {openInternship.get(profile.id)?.next_reminder_at && !status.expired ? (
+                              <span className="text-xs font-normal text-muted-foreground">
+                                · {t("შემდეგი ელფოსტა", "next email")}{" "}
+                                {formatDate(openInternship.get(profile.id)!.next_reminder_at!, { withTime: true })}
                               </span>
                             ) : null}
                           </p>
@@ -224,6 +376,8 @@ export function AdminInternsPage() {
                       <p className="text-sm text-muted-foreground">{t("დაწყების დრო არ არის ცნობილი", "Start time unknown")}</p>
                     )}
                   </div>
+
+                  {status ? <EmailHistory className="mt-4" emails={emailsByIntern.get(profile.id) ?? []} /> : null}
 
                   {theirClients.length ? (
                     <ul className="mt-4 space-y-1.5 rounded-xl border bg-card p-3 text-sm">
@@ -269,18 +423,23 @@ export function AdminInternsPage() {
                     </ul>
                   ) : null}
 
-                  {status?.expired ? (
-                    <div className="mt-4 flex flex-col gap-2 rounded-xl border border-dashed bg-card p-4 sm:flex-row sm:items-center">
+                  {status && (status.expired || status.day >= INTERN_DAYS) ? (
+                    <div
+                      className={cn(
+                        "mt-4 flex flex-col gap-2 rounded-xl border border-dashed bg-card p-4 sm:flex-row sm:items-center",
+                        status.expired && "border-amber-500/60"
+                      )}
+                    >
                       <p className="flex-1 text-sm">
-                        {status.qualified
+                        {status.expired
                           ? t(
-                              `${INTERN_DAYS} დღე დასრულდა და პირობა შესრულებულია — შეგიძლიათ დატოვოთ გუნდში.`,
-                              `The ${INTERN_DAYS} days are over and the requirement is met — you can keep them on the team.`
+                              `${INTERN_DAYS} დღე დასრულდა ${formatDate(status.endsAt, { withTime: true })}-ზე — გადაწყვეტილება ვადაგადაცილებულია. `,
+                              `The ${INTERN_DAYS} days ended on ${formatDate(status.endsAt, { withTime: true })} — the decision is overdue. `
                             )
-                          : t(
-                              `${INTERN_DAYS} დღე დასრულდა, კლიენტი არ მოუყვანია.`,
-                              `The ${INTERN_DAYS} days are over and no client was brought in.`
-                            )}
+                          : t(`დღეს სტაჟირების ბოლო, ${INTERN_DAYS}-ე დღეა. `, `Today is the final day (${INTERN_DAYS}) of the internship. `)}
+                        {status.qualified
+                          ? t("პირობა შესრულებულია — შეგიძლიათ დაადასტუროთ.", "The requirement is met — you can approve.")
+                          : t("კლიენტი არ მოუყვანია.", "No client was brought in.")}
                       </p>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -291,15 +450,15 @@ export function AdminInternsPage() {
                               className="w-full sm:w-auto"
                             >
                               <UserCheck data-icon="inline-start" />
-                              {t("ბიზნესში დატოვება", "Keep on the team")}
+                              {t("დადასტურება", "Approve")}
                             </Button>
                           </span>
                         </TooltipTrigger>
                         {!status.qualified ? (
                           <TooltipContent>
                             {t(
-                              `დასატოვებლად საჭიროა სულ მცირე ${CLIENTS_REQUIRED} კლიენტი`,
-                              `At least ${CLIENTS_REQUIRED} client is needed to keep them`
+                              `დასადასტურებლად საჭიროა სულ მცირე ${CLIENTS_REQUIRED} დადასტურებული კლიენტი`,
+                              `At least ${CLIENTS_REQUIRED} approved client is needed to approve`
                             )}
                           </TooltipContent>
                         ) : null}
@@ -309,7 +468,7 @@ export function AdminInternsPage() {
                         onClick={() => setDecision({ profile, keep: false })}
                       >
                         <UserX data-icon="inline-start" />
-                        {t("ბიზნესიდან გაშვება", "Let go")}
+                        {t("უარყოფა", "Reject")}
                       </Button>
                     </div>
                   ) : null}
@@ -320,29 +479,38 @@ export function AdminInternsPage() {
         )}
       </AdminCard>
 
+      {internshipsMissing ? null : internships.error ? (
+        <ErrorState error={internships.error} onRetry={() => void internships.refetch()} />
+      ) : !internships.isPending ? (
+        <InternshipHistory rows={finished} people={peopleById} />
+      ) : null}
+
       <ConfirmDialog
         open={Boolean(decision)}
         onOpenChange={(open) => !open && setDecision(null)}
         title={
           decision?.keep
             ? t(
-                `${decision.profile.full_name || decision.profile.email} — დავტოვოთ ბიზნესში?`,
-                `Keep ${decision.profile.full_name || decision.profile.email} on the team?`
+                `${decision.profile.full_name || decision.profile.email} — დავადასტუროთ თანამშრომლად?`,
+                `Approve ${decision.profile.full_name || decision.profile.email} as staff?`
               )
             : t(
-                `${decision?.profile.full_name || decision?.profile.email || ""} — გავუშვათ ბიზნესიდან?`,
-                `Let ${decision?.profile.full_name || decision?.profile.email || ""} go?`
+                `${decision?.profile.full_name || decision?.profile.email || ""} — უარვყოთ სტაჟირება?`,
+                `Reject ${decision?.profile.full_name || decision?.profile.email || ""}'s internship?`
               )
         }
         description={
           decision?.keep
-            ? t("სტაჟიორი გახდება თანამშრომელი და ათვლა შეწყდება.", "The intern becomes a staff member and the countdown stops.")
+            ? t(
+                "როლი გახდება „თანამშრომელი“, შეხსენებები შეწყდება, დაიწყება ყოველთვიური მიზნის ათვლა და გაიგზავნება გილოცავთ-ელფოსტა.",
+                "The role becomes Staff, reminders stop, monthly target tracking starts and a congratulations email is sent."
+              )
             : t(
-                "პლატფორმაზე წვდომა მოეხსნება. საჭიროების შემთხვევაში მისი ხელახლა დამატება შესაძლებელია „თანამშრომლები და როლები“ ჩანართიდან.",
-                'Their access to the platform will be removed. If needed, you can add them again from the "Staff & roles" tab.'
+                "წვდომა მოეხსნება (დაწინაურება არ მოხდება), შეხსენებები შეწყდება და გაიგზავნება შედეგის ელფოსტა. ისტორია შეინახება.",
+                "Access is removed (no promotion), reminders stop and an outcome email is sent. History is kept."
               )
         }
-        confirmLabel={decision?.keep ? t("ბიზნესში დატოვება", "Keep on the team") : t("ბიზნესიდან გაშვება", "Let go")}
+        confirmLabel={decision?.keep ? t("დადასტურება", "Approve") : t("უარყოფა", "Reject")}
         destructive={!decision?.keep}
         onConfirm={applyDecision}
       />

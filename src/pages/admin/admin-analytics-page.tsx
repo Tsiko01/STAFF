@@ -1,12 +1,14 @@
 import { useMemo } from "react"
-import { ArrowRight, Hourglass, TrendingDown, TrendingUp, Trophy, Users } from "lucide-react"
+import { AlertTriangle, ArrowRight, CheckCircle2, Hourglass, Mail, Target, TrendingDown, TrendingUp, Trophy, Users } from "lucide-react"
 import { Link } from "react-router"
 
 import { AdminCard } from "@/components/admin/admin-ui"
+import { MonthlyTargetsCard } from "@/components/analytics/monthly-targets"
+import { currentMonthStart } from "@/lib/automation"
 import { StatTile } from "@/components/analytics/stat-tile"
 import { SubmissionChartCard } from "@/components/analytics/submission-chart"
 import { STATUS_META } from "@/lib/submission-status"
-import { EmptyState, ErrorState } from "@/components/common/states"
+import { DatabaseUpdateNotice, EmptyState, ErrorState } from "@/components/common/states"
 import { UserAvatar } from "@/components/layout/user-avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -14,17 +16,20 @@ import {
   useCategories,
   useClientSubmissions,
   useEmployeePerformance,
+  useEmailDeliverySeries,
   useInternClients,
+  useInternships,
+  useMonthlyPerformance,
   usePackages,
   usePaymentOptions,
   useProfiles,
   useSubmissionSeries,
   useTemplates,
 } from "@/lib/data"
-import { formatPrice, monthName } from "@/lib/format"
+import { formatPrice, isSchemaMissing, monthName } from "@/lib/format"
 import { useLang, useT, type Text } from "@/lib/i18n"
 import { localizePackage } from "@/lib/localize"
-import { internshipStatus } from "@/lib/internship"
+import { INTERN_DAYS, internshipStatus } from "@/lib/internship"
 import { cn } from "@/lib/utils"
 import type { AppRole, EmployeePerformance } from "@/types/database"
 
@@ -170,6 +175,10 @@ export function AdminAnalyticsPage() {
   const performance = useEmployeePerformance()
   const submissions = useClientSubmissions()
   const months = useSubmissionSeries(null, "month", 2)
+  // Automation data: each card handles its own loading / error, the page never waits on it.
+  const monthly = useMonthlyPerformance(null)
+  const internships = useInternships(null)
+  const emailSeries = useEmailDeliverySeries(MONTHS_SHOWN)
   const templates = useTemplates()
   const categories = useCategories()
   const packages = usePackages()
@@ -178,7 +187,8 @@ export function AdminAnalyticsPage() {
   const lang = useLang()
 
   const stats = useMemo(() => {
-    const people = profiles.data ?? []
+    // Deleted members keep their history (clients count in the totals) but are not part of the team.
+    const people = (profiles.data ?? []).filter((p) => !p.deleted_at)
     const perf = performance.data ?? []
     const allClients = clients.data ?? []
     const allSubmissions = submissions.data ?? []
@@ -193,7 +203,6 @@ export function AdminAnalyticsPage() {
       .map((p) => internshipStatus(p, allClients, undefined, allSubmissions))
       .filter((s) => s !== null)
     const internActive = internStatuses.filter((s) => !s.expired)
-    const internExpired = internStatuses.filter((s) => s.expired)
 
     // Company totals are sums of the database's per-person rows.
     const sum = (key: "approved" | "pending" | "rejected" | "approved_today" | "approved_this_week" | "total_submissions") =>
@@ -204,11 +213,11 @@ export function AdminAnalyticsPage() {
     return {
       roleCounts,
       members: roleCounts.admin + roleCounts.staff + roleCounts.intern,
+      registered: people.length,
       signupMonths,
       internActive: internActive.length,
+      internEnded: internStatuses.length - internActive.length,
       internActiveWithClient: internActive.filter((s) => s.qualified).length,
-      internAwaiting: internExpired.length,
-      internAwaitingQualified: internExpired.filter((s) => s.qualified).length,
       featured: (packages.data ?? []).find((p) => p.is_featured),
       ranked: rank(perf),
       approved,
@@ -221,7 +230,16 @@ export function AdminAnalyticsPage() {
     }
   }, [profiles.data, clients.data, packages.data, performance.data, submissions.data])
 
-  const queries = [profiles, clients, performance, submissions, months, templates, categories, packages, paymentOptions]
+  // Client-submission figures need migration 20261204000700; automation figures
+  // need the email-automation migration. When the database doesn't have them
+  // yet, those sections step aside and everything else still shows.
+  const submissionQueries = [performance, submissions, months]
+  const submissionsMissing = submissionQueries.some((q) => isSchemaMissing(q.error))
+  const monthlyMissing = isSchemaMissing(monthly.error)
+  const internshipsMissing = isSchemaMissing(internships.error)
+  const emailsMissing = isSchemaMissing(emailSeries.error)
+  const databaseBehind = submissionsMissing || monthlyMissing || internshipsMissing || emailsMissing
+  const queries = [profiles, clients, templates, categories, packages, paymentOptions, ...(submissionsMissing ? [] : submissionQueries)]
   const error = queries.find((q) => q.error)?.error
 
   if (error) {
@@ -246,11 +264,26 @@ export function AdminAnalyticsPage() {
   }
 
   const [lastMonth, thisMonth] = (months.data ?? []).map((m) => m.approved)
+  const thisMonthTargets = (monthly.data ?? []).filter((m) => m.month_start === currentMonthStart())
+  const targetsMet = thisMonthTargets.filter((m) => m.status === "achieved").length
+  const history = internships.data ?? []
+  const internCount = (status: string) => history.filter((i) => i.status === status).length
+  const awaiting = internCount("awaiting_decision")
+  const emailMonths = emailSeries.data ?? []
+  const emailNow = emailMonths[emailMonths.length - 1]
+  const emailTotals = emailMonths.reduce(
+    (sum, m) => ({ sent: sum.sent + m.sent, failed: sum.failed + m.failed, pending: sum.pending + m.pending }),
+    { sent: 0, failed: 0, pending: 0 }
+  )
   const top = stats.ranked.slice(0, 5)
   const unnamed = t("უსახელო წევრი", "Unnamed member")
 
   return (
     <div className="space-y-6">
+      {databaseBehind ? <DatabaseUpdateNotice compact /> : null}
+
+      {submissionsMissing ? null : (
+        <>
       {/* Headline numbers: company-wide, approved clients only */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
@@ -297,8 +330,40 @@ export function AdminAnalyticsPage() {
       </div>
 
       <SubmissionChartCard employeeId={null} title={t("კომპანიის კლიენტების მოზიდვა", "Company client acquisition")} />
+        </>
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+      {monthlyMissing ? null : monthly.error ? (
+        <ErrorState error={monthly.error} onRetry={() => void monthly.refetch()} />
+      ) : monthly.isPending ? (
+        <Skeleton className="h-48 rounded-2xl" />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatTile label={t("თანამშრომლები (ამ თვეში)", "Employees tracked")} value={thisMonthTargets.length} icon={Target} />
+            <StatTile
+              label={t("მიზანი შესრულებულია", "Target achieved")}
+              value={targetsMet}
+              icon={CheckCircle2}
+              tone="text-emerald-600"
+            />
+            <StatTile
+              label={t("მიზანს ქვემოთ", "Below target")}
+              value={thisMonthTargets.length - targetsMet}
+              icon={Hourglass}
+              tone="text-amber-600"
+            />
+            <StatTile
+              label={t("დარჩენილი კლიენტები (ჯამი)", "Clients still needed")}
+              value={thisMonthTargets.reduce((sum, m) => sum + m.remaining_clients, 0)}
+            />
+          </div>
+          <MonthlyTargetsCard rows={thisMonthTargets} people={profiles.data ?? []} />
+        </>
+      )}
+
+      {submissionsMissing ? null : (
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <AdminCard
           title={t("ლიდერბორდი", "Leaderboard")}
           description={t("რეიტინგი დადასტურებული კლიენტების მიხედვით", "Ranked by approved clients")}
@@ -388,6 +453,7 @@ export function AdminAnalyticsPage() {
           )}
         </AdminCard>
       </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <AdminCard
@@ -399,8 +465,8 @@ export function AdminAnalyticsPage() {
         <AdminCard
           title={t("გუნდის შემადგენლობა", "Team breakdown")}
           description={t(
-            `${stats.members} წევრი · ${stats.roleCounts.pending} ელოდება დადასტურებას`,
-            `${stats.members} members · ${stats.roleCounts.pending} awaiting approval`
+            `${stats.registered} დარეგისტრირებული · ${stats.members} წევრი · ${stats.roleCounts.pending} ელოდება დადასტურებას`,
+            `${stats.registered} registered users · ${stats.members} members · ${stats.roleCounts.pending} awaiting approval`
           )}
         >
           <BarList
@@ -410,32 +476,58 @@ export function AdminAnalyticsPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <AdminCard title={t("სტაჟირებები", "Internships")} description={t("7-დღიანი გამოსაცდელი ვადის მდგომარეობა", "Status of the 7-day trials")}>
-          <div className="grid grid-cols-2 gap-3 p-5 sm:p-6">
-            <StatTile
-              label={t("მიმდინარე", "In progress")}
-              value={stats.internActive}
-              note={t(
-                `${stats.internActiveWithClient} უკვე მოიყვანა კლიენტი`,
-                `${stats.internActiveWithClient} already brought in a client`
-              )}
-            />
-            <StatTile
-              label={t("ვადა ამოიწურა", "Ended")}
-              value={stats.internAwaiting}
-              note={
-                stats.internAwaiting ? (
-                  <span className="inline-flex items-center gap-1">
-                    <Hourglass className="size-3" />
-                    {stats.internAwaitingQualified} {t("აკმაყოფილებს პირობას", "meet the requirement")}
-                  </span>
-                ) : (
-                  t("გადაწყვეტილება არ არის საჭირო", "No decision needed")
-                )
-              }
-              highlight={stats.internAwaiting > 0}
-            />
-          </div>
+        <AdminCard
+          title={t("სტაჟირებები", "Internships")}
+          description={t(`${INTERN_DAYS}-დღიანი სტაჟირებები: მიმდინარე, გადაწყვეტილების მოლოდინში და ისტორია`, `${INTERN_DAYS}-day internships: running, awaiting a decision and history`)}
+        >
+          {internshipsMissing ? (
+            // No internship history in the database yet: count from the intern profiles.
+            <div className="grid grid-cols-2 gap-3 p-5 sm:p-6">
+              <StatTile
+                label={t("მიმდინარე", "In progress")}
+                value={stats.internActive}
+                note={t(
+                  `${stats.internActiveWithClient} უკვე მოიყვანა კლიენტი`,
+                  `${stats.internActiveWithClient} already brought in a client`
+                )}
+              />
+              <Link to="/admin/interns" className="rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <StatTile
+                  label={t("ვადა გავიდა", "Time is up")}
+                  value={stats.internEnded}
+                  icon={stats.internEnded ? AlertTriangle : undefined}
+                  tone="text-amber-600"
+                  note={stats.internEnded ? t("მიიღეთ გადაწყვეტილება", "Please decide") : t("არაფერი ელოდება", "Nothing waiting")}
+                  highlight={stats.internEnded > 0}
+                />
+              </Link>
+            </div>
+          ) : internships.error ? (
+            <ErrorState className="m-5 border-0" error={internships.error} onRetry={() => void internships.refetch()} />
+          ) : (
+            <div className="grid grid-cols-2 gap-3 p-5 sm:p-6">
+              <StatTile
+                label={t("მიმდინარე", "In progress")}
+                value={internships.isPending ? "–" : internCount("active")}
+                note={t(
+                  `${stats.internActiveWithClient} უკვე მოიყვანა კლიენტი`,
+                  `${stats.internActiveWithClient} already brought in a client`
+                )}
+              />
+              <Link to="/admin/interns" className="rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <StatTile
+                  label={t("ელოდება გადაწყვეტილებას", "Awaiting decision")}
+                  value={internships.isPending ? "–" : awaiting}
+                  icon={awaiting ? AlertTriangle : undefined}
+                  tone="text-amber-600"
+                  note={awaiting ? t("ვადა გავიდა — მიიღეთ გადაწყვეტილება", "Overdue — please decide") : t("არაფერი ელოდება", "Nothing waiting")}
+                  highlight={awaiting > 0}
+                />
+              </Link>
+              <StatTile label={t("დადასტურდა (თანამშრომელი)", "Approved (now staff)")} value={internships.isPending ? "–" : internCount("approved")} />
+              <StatTile label={t("უარყოფილი", "Rejected")} value={internships.isPending ? "–" : internCount("rejected")} />
+            </div>
+          )}
         </AdminCard>
 
         <AdminCard title={t("კონტენტი", "Content")} description={t("რას ხედავს გუნდი პლატფორმაზე", "What the team sees on the platform")}>
@@ -467,6 +559,62 @@ export function AdminAnalyticsPage() {
           </dl>
         </AdminCard>
       </div>
+
+      {emailsMissing ? null : (
+      <AdminCard
+        title={t("ავტომატური ელფოსტა", "Automated email")}
+        description={t(
+          `„გაიგზავნა“ = მიმწოდებელმა მიიღო. ბოლო ${MONTHS_SHOWN} თვე.`,
+          `"Sent" = accepted by the email provider. Last ${MONTHS_SHOWN} months.`
+        )}
+        actions={
+          <Link to="/admin/emails" className="inline-flex items-center gap-1 text-sm font-medium text-lumen-strong hover:underline">
+            {t("მართვა", "Manage")} <ArrowRight className="size-3.5" />
+          </Link>
+        }
+      >
+        {emailSeries.error ? (
+          <ErrorState className="m-5 border-0" error={emailSeries.error} onRetry={() => void emailSeries.refetch()} />
+        ) : emailSeries.isPending ? (
+          <Skeleton className="m-5 h-40 rounded-xl" />
+        ) : (
+          <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,16rem)_1fr]">
+            <dl className="grid grid-cols-3 gap-3 text-sm lg:grid-cols-1">
+              <div>
+                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Mail className="size-3.5 text-emerald-600" />
+                  {t("გაიგზავნა ამ თვეში", "Sent this month")}
+                </dt>
+                <dd className="text-2xl font-semibold tabular-nums">{emailNow?.sent ?? 0}</dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <AlertTriangle className="size-3.5 text-destructive" />
+                  {t("ვერ გაიგზავნა", "Failed")}
+                </dt>
+                <dd className={cn("text-2xl font-semibold tabular-nums", emailTotals.failed > 0 && "text-destructive")}>
+                  {emailTotals.failed}
+                </dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Hourglass className="size-3.5 text-amber-600" />
+                  {t("რიგში", "Pending")}
+                </dt>
+                <dd className="text-2xl font-semibold tabular-nums">{emailTotals.pending}</dd>
+              </div>
+            </dl>
+            <MonthlyColumns
+              data={emailMonths.map((m) => {
+                const [year, month] = m.month_start.split("-").map(Number)
+                return { key: m.month_start, year, month: month - 1, value: m.sent }
+              })}
+              unit={t("გაგზავნილი ელფოსტა", "emails sent")}
+            />
+          </div>
+        )}
+      </AdminCard>
+      )}
     </div>
   )
 }

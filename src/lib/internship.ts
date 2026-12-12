@@ -3,9 +3,11 @@ import { useEffect, useState } from "react"
 import { tr } from "@/lib/i18n"
 import type { ClientSubmission, InternClient, Profile } from "@/types/database"
 
-/** Interns must bring in a client within this many days of getting the role. */
+/** The internship lasts exactly this many days from the moment the intern role is assigned (public.intern_trial_days()). */
 export const INTERN_DAYS = 7
 export const CLIENTS_REQUIRED = 1
+/** Approved clients every employee must bring in per calendar month (public.employee_monthly_target()). */
+export const MONTHLY_CLIENT_TARGET = 5
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -14,7 +16,7 @@ export type InternshipStatus = {
   endsAt: Date
   remainingMs: number
   expired: boolean
-  /** Clients inside the 7-day window: legacy entries plus approved submissions. */
+  /** Clients inside the trial window: legacy entries plus approved submissions. */
   clientCount: number
   /** Submissions inside the window still waiting for an administrator. */
   pendingCount: number
