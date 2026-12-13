@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { AuthProvider } from "@/providers/auth-provider"
 
+import "@/lib/theme"
 import "@/lib/motion"
 import "./index.css"
 import "./styles/motion.css"

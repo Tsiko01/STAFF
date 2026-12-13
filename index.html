@@ -7,6 +7,18 @@
     <meta name="theme-color" content="#fdfcfa" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="LUMEN — თანამშრომლების შიდა პლატფორმა" />
+    <script>
+      // Apply the saved (or system) theme before first paint, so dark mode never flashes white.
+      try {
+        var t = localStorage.getItem("lumen.theme")
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+        if (t === "dark") {
+          document.documentElement.classList.add("dark")
+          document.documentElement.style.colorScheme = "dark"
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#16191f")
+        }
+      } catch (e) {}
+    </script>
     <title>LUMEN · თანამშრომლების პლატფორმა</title>
   </head>
   <body>

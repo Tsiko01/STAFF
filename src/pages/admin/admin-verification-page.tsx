@@ -208,7 +208,7 @@ export function AdminVerificationPage() {
   const actions = (s: ClientSubmission, full = false) =>
     s.status === "pending" ? (
       <div className={cn("flex gap-1.5", full ? "w-full" : "justify-end")}>
-        <Button size="sm" onClick={() => setToApprove(s)} className={cn("bg-emerald-700 text-white hover:bg-emerald-800", full && "flex-1")}>
+        <Button size="sm" onClick={() => setToApprove(s)} className={cn("bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500", full && "flex-1")}>
           <Check data-icon="inline-start" />
           {t("დადასტურება", "Approve")}
         </Button>

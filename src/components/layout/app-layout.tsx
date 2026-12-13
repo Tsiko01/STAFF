@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router"
 import { LanguageToggle } from "@/components/i18n/language-toggle"
 import { InternBanner } from "@/components/internship/intern-banner"
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { ThemeToggle } from "@/components/theme/theme-toggle"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { PAGE_TITLES } from "@/components/layout/nav-items"
 import { UserAvatar } from "@/components/layout/user-avatar"
@@ -35,6 +36,7 @@ export function AppLayout() {
           <Separator orientation="vertical" className="h-5!" />
           <span className="truncate text-sm font-medium text-muted-foreground">{title}</span>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
             <LanguageToggle />
             <NotificationBell />
             <UserAvatar profile={profile} className="size-8 md:hidden" />
