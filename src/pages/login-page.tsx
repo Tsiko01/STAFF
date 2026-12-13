@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { LumenLogo } from "@/components/brand/lumen-logo"
 import { FullScreenLoader } from "@/components/common/full-screen-loader"
 import { LanguageToggle } from "@/components/i18n/language-toggle"
+import { ThemeToggle } from "@/components/theme/theme-toggle"
 import { LightField } from "@/components/motion/light-field"
 import { Button } from "@/components/ui/button"
 import { errorMessage } from "@/lib/format"
@@ -80,7 +81,10 @@ export function LoginPage() {
 
   return (
     <div className="relative grid min-h-svh bg-background lg:grid-cols-[1.1fr_1fr]">
-      <LanguageToggle className="absolute top-4 right-4 z-10" />
+      <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+        <ThemeToggle />
+        <LanguageToggle />
+      </div>
 
       {/* Brand panel */}
       <aside
